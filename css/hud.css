@@ -1,0 +1,298 @@
+/* Instruments sit at the four edges. Leave the track, switches and sight line clear. */
+#hud {
+  --edge:clamp(12px,1.75vw,34px);
+  --l:max(var(--edge),env(safe-area-inset-left));--r:max(var(--edge),env(safe-area-inset-right));
+  --t:max(var(--edge),env(safe-area-inset-top));--b:max(var(--edge),env(safe-area-inset-bottom));
+  --paper:#f8f3e7;--muted:#c1cbc6;--signal:#ff692e;--mint:#7ce5bd;--danger:#ff8d70;
+  --rule:rgba(230,236,217,.24);--case:linear-gradient(112deg,#0b181bee,#0d181be0);
+  --shadow:0 3px 10px #02101433,inset 0 1px #feffed0d;
+  --radar:min(34vw,460px);--objective:min(28vw,340px);
+  color:var(--paper);font-size:15px;line-height:1.2;text-shadow:none;
+  background:linear-gradient(#0310124a,transparent 18%,transparent 79%,#03101255);
+}
+#hud button {
+  display:flex;align-items:center;justify-content:center;gap:8px;color:inherit;line-height:1;
+  font-weight:700;min-height:0;padding:0 12px;border:0;border-radius:2px;background:none;
+  box-shadow:none;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  transition:background-color .15s,color .15s;
+}
+#hud button:disabled{pointer-events:none;opacity:1}
+#hud button:focus-visible{outline:2px solid var(--signal);outline-offset:2px}
+#hud kbd {
+  display:inline-grid;place-items:center;min-width:21px;height:22px;padding:0 5px;border:1px solid #f4f4e861;
+  background:#f9f5e510;box-shadow:0 1px #f7f1e440;color:var(--paper);font:700 12px/1 var(--mono);
+  border-radius:3px;text-transform:uppercase;white-space:nowrap;letter-spacing:0;
+}
+#hud .hud-icon,#pads svg,#tdrive svg {
+  width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round;pointer-events:none;
+}
+#tl,.hud-objective,.hud-radar,#tr,.hud-tools,.hud-meters,#gun,#drive,#prompt,.hud-guide,#radio,#toast {
+  position:absolute;
+}
+#hud :is(#tl,.hud-objective,.hud-radar,#tr,.hud-tools,.hud-meters,#gun,#drive,.hud-guide,#prompt button,#radio p,#toast div) {
+  background:var(--case);border:1px solid var(--rule);border-radius:4px;box-shadow:var(--shadow);
+}
+
+/* The order slip and the location strip above it. */
+#tl {
+  top:var(--t);left:var(--l);height:36px;width:var(--objective);display:flex;align-items:center;gap:8px;
+  padding:0 13px;font:600 12px/1 var(--mono);text-transform:uppercase;letter-spacing:.04em;
+}
+#hud #tl .hud-icon:first-of-type,#hud #tl .hud-icon:nth-of-type(2){color:#ffab68}
+#hud #tl .hud-icon:last-of-type{color:var(--muted);width:15px}
+#clock{white-space:pre;flex:auto;line-height:16px;border-right:1px solid var(--rule)}
+#where{color:var(--muted);white-space:nowrap}
+.hud-objective {
+  left:var(--l);top:calc(var(--t) + 42px);width:var(--objective);padding:10px 10px 12px 12px;
+  display:flex;gap:8px;align-items:center;justify-content:space-between;
+}
+.admin .hud-objective{display:none}
+#hud .hud-objective{border-left:3px solid var(--signal)}
+.hud-goal{display:grid;gap:5px}
+.hud-leg{display:flex;gap:7px;align-items:center;font:700 21px/1 var(--head);letter-spacing:.025em;text-transform:uppercase}
+.hud-leg svg{color:var(--signal)}
+.hud-goal>span{color:var(--paper);font-size:15px;font-weight:600;line-height:1.15}
+.hud-goal i,#tr i,.hud-meter i,#drive .thr i{display:block;height:3px;background:#d9ede32e;overflow:hidden}
+.hud-goal i{position:absolute;left:0;right:0;bottom:0;height:2px;background:#fff3d218}
+#hud u{display:block;height:100%;background:var(--signal);transform-origin:left;transform:scaleX(0)}
+#hud #dispatch {
+  height:40px;flex:none;padding:0 9px;font-size:14px;gap:6px;
+  color:#ff9b6b;background:#ff692e14;border:1px solid #ff7c475c;
+}
+#hud #dispatch kbd{border-color:#ff985981;color:inherit;box-shadow:none}
+#hud #dispatch svg{display:none}
+#hud .ready #dispatch{color:#1b160f;background:var(--signal);border-color:#ffa478}
+#hud .ready #dispatch kbd{border-color:#301d10a3}
+#hud .ready #dispatch::before{content:'';width:6px;height:6px;border-radius:50%;background:currentColor}
+
+/* Rail diagram. Canvas symbols are drawn at device resolution. */
+.hud-radar{top:var(--t);left:50%;transform:translateX(-50%);width:var(--radar);padding:0 12px 6px}
+.hud-radar-head {
+  display:flex;gap:7px;align-items:center;height:28px;margin-bottom:2px;border-bottom:1px solid var(--rule);
+  color:var(--mint);font:700 11px/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;
+}
+.hud-radar.off .hud-radar-head{color:var(--danger)}
+#next{flex:1;text-align:center;color:var(--paper);letter-spacing:.015em;font-size:12px}
+.hud-radar-head span:last-child{color:var(--muted);letter-spacing:.03em}
+.hud-radar #line{position:static;left:auto;top:auto;transform:none;display:block;width:100%;height:46px;aspect-ratio:auto}
+
+/* Speed and secondary actions. */
+#tr {
+  top:var(--t);right:var(--r);width:236px;display:grid;align-items:center;
+  grid-template-columns:auto 1fr;column-gap:13px;padding:5px 14px 12px;
+}
+#tr b{font:800 48px/1 var(--head);letter-spacing:-.02em}
+#tr small{font:600 11px/1 var(--mono);margin-left:6px;color:var(--muted);text-transform:uppercase;letter-spacing:.02em}
+#state{display:flex;align-items:center;justify-content:flex-end;gap:8px;font-weight:700;text-align:right}
+#state::before{content:'';flex:none;width:6px;height:6px;background:var(--signal);box-shadow:0 0 7px #ff692e88;border-radius:50%}
+#tr.live #state::before{background:var(--mint);box-shadow:0 0 7px #76ffbc8a}
+#tr.warn #state{color:var(--danger)}
+#tr i{grid-column:1/-1;margin-top:5px;height:6px;transform:skew(-25deg);mask:repeating-linear-gradient(90deg,#000 0 6px,transparent 6px 8px)}
+.hud-tools{right:var(--r);top:calc(var(--t) + 84px);display:flex;align-items:stretch}
+#hud .hud-tools button{height:40px;font-size:14px;border-radius:0}
+#hud .hud-tools button+button{border-left:1px solid var(--rule)}
+#hud #admb{color:#ffb27d}
+#hud:not(.admin #hud) #admb,.touch #hud #bagb{display:none}
+#hud #pz{width:44px;gap:4px}
+#pz i{width:4px;height:14px;background:currentColor;border-radius:1px}
+
+/* Warm ivory needles, green for charging, orange for a warning. */
+.hud-meters{display:flex;bottom:var(--b);left:var(--l);padding:8px 12px;gap:12px}
+#body,#power{display:grid;gap:5px;align-content:center}
+#body{width:132px}
+#power{width:176px;padding-left:12px;border-left:1px solid var(--rule)}
+.hud-meter{display:grid;grid-template-columns:18px 1fr auto;align-items:center;gap:3px 7px;font-size:14px;font-weight:600}
+.hud-meter b{font:600 13px/1 var(--mono)}
+.hud-meter span,.hud-meter svg{color:var(--muted)}
+.hud-meter svg{grid-row:1/3}
+.hud-meter i{grid-column:2/4;height:4px;mask:repeating-linear-gradient(90deg,#000 0 calc(10% - 2px),transparent calc(10% - 2px) 10%)}
+#hud .hud-meter u{background:var(--paper)}
+#hud .charging u{background:var(--mint)}
+.charging svg{color:var(--mint)}
+.hud-meter.low,.hud-meter.low svg,.hud-meter.low span{color:var(--danger)}
+#hud .low u{background:var(--signal)}
+#gun {
+  display:grid;grid-template-columns:auto 1fr;align-items:center;gap:2px 12px;right:var(--r);bottom:var(--b);
+  padding:10px 16px;text-align:right;text-transform:uppercase;letter-spacing:.04em;font:700 19px/1 var(--head);
+}
+#hud #gun svg{width:34px;height:34px;grid-row:1/3;color:var(--paper);stroke-width:1.5}
+#gun b{font:700 15px/1 var(--mono);color:var(--mint);white-space:nowrap}
+#gun b:empty,.driving #gun{display:none}
+
+/* Cab controls. Keep every switch mounted when labels or lights change. */
+#drive{display:none;right:var(--r);bottom:var(--b);padding:8px;grid-template-columns:repeat(3,1fr);gap:4px;background:#0b181bd4}
+.driving #drive{display:grid}
+.driving .hud-meters{bottom:calc(var(--b) + 132px)}
+#drive.electric{grid-template-columns:repeat(4,1fr)}
+#hud #drive button{height:40px;justify-content:flex-start;font-size:14px;border:1px solid #e9ebe21f;background:#edf8f508}
+#hud #drive button.on{color:var(--mint);border-color:#76ddb853;background:#76ddb812}
+#hud #drive .cue,#hud .hud-guide kbd,#hud #prompt kbd,#hud .thr.cue kbd {
+  background:var(--signal);color:#211913;border-color:#ff9865;box-shadow:none;
+}
+#hud #drive button.cue kbd{border-color:#20100388;color:inherit;box-shadow:none}
+#drive .thr{grid-column:1/-1;display:flex;gap:14px;align-items:center;padding:0 3px 6px;font-size:14px;font-weight:600}
+#drive .thr span{display:flex;align-items:center;gap:6px}
+#drive .thr i{position:relative;flex:1;height:7px;min-width:70px}
+#drive .thr u{position:absolute;inset:0}
+#drive .thr u+u{background:#fb4636;transform-origin:right}
+
+/* Interaction reticle, radio traffic and contextual instructions. */
+#ret{position:absolute;left:50%;top:50%;width:60px;height:60px;transform:translate(-50%,-50%)}
+#ret i{position:absolute;inset:27.5px;background:white;box-shadow:0 0 0 1.5px #010808a3;border-radius:50%}
+#ret.target i{inset:26px;background:var(--signal);box-shadow:0 0 0 2px #101518b0,0 0 0 3px #fff9}
+#ret svg{position:absolute;inset:0;transform:rotate(-90deg);filter:drop-shadow(0 1px 2px #000)}
+#ret circle{fill:none;stroke:var(--signal);stroke-width:4;stroke-dasharray:163.4;stroke-dashoffset:163.4}
+#ret em {
+  position:absolute;inset:18px;opacity:0;transform:rotate(45deg);
+  background:linear-gradient(currentColor 0 0) 0 50%/7px 2px no-repeat,linear-gradient(currentColor 0 0) 100% 50%/7px 2px no-repeat,
+    linear-gradient(currentColor 0 0) 50% 0/2px 7px no-repeat,linear-gradient(currentColor 0 0) 50% 100%/2px 7px no-repeat;
+}
+#ret em.on{animation:hud-hit .22s}#ret em.k{color:var(--signal)}
+@keyframes hud-hit{from{opacity:1}to{opacity:0}}
+#prompt,.hud-guide {
+  top:calc(50% + 42px);left:50%;transform:translateX(-50%);display:flex;gap:10px;
+  align-items:center;width:max-content;max-width:min(84vw,510px);font-size:17px;font-weight:700;
+}
+#hud .hud-guide,#hud #prompt button{padding:9px 14px;min-height:46px;line-height:1.2;text-align:left}
+#hud .hud-guide{border-bottom:2px solid var(--signal)}
+#hud .hud-guide small{color:var(--muted);font-weight:500}
+#hud .hud-guide kbd,#hud #prompt kbd{min-width:25px;height:25px;font-size:14px}
+#hud #prompt em{display:block;margin-top:3px;color:#ffb388;font-size:14px;font-style:normal;font-weight:600}
+#hud #prompt .no{color:var(--danger)}
+#ui:not(.driving) .hud-guide,#prompt:not(:empty)~.hud-guide{display:none}
+#radio{bottom:calc(var(--b) + 141px);left:var(--l);width:min(30vw,388px);display:grid;gap:5px;font-size:16px;line-height:1.3}
+#hud #radio p{margin:0;padding:9px 13px;justify-self:start;border-left:2px solid var(--mint)}
+#radio svg{color:var(--mint);vertical-align:middle;margin-right:8px}
+#radio b{color:var(--mint);margin-right:8px}
+#toast{left:50%;top:calc(var(--t) + 118px);transform:translateX(-50%);width:var(--radar);display:grid;justify-items:center;gap:4px}
+#hud #toast div{padding:7px 13px;display:flex;align-items:center;gap:8px;text-align:center;font-size:16px;font-weight:700;animation:hud-toast 2.8s both}
+#toast svg{color:var(--mint)}
+#hud #toast .bad{color:#ffac8f;border-color:#ff8f607a}
+#toast .bad svg{color:var(--signal)}
+@keyframes hud-toast{0%,100%{opacity:0}10%,78%{opacity:1}}
+
+/* Thumb controls. Use the corners, leaving the left side open for look and movement. */
+#pads,#stick,#tdrive,.touch #drive .thr{display:none}
+.touch #pads,.touch.driving #tdrive,#stick.on{display:block}
+.touch.driving #hud #pads :is([data-pad],[data-tap=gun],[data-tap=load]),.melee #hud [data-tap=load]{display:none}
+#stick{position:absolute;top:0;left:0}
+#stick::before,#stick i{position:absolute;border:1px solid #ffffef91;border-radius:50%}
+#stick::before{content:'';inset:-55px;background:#0614174d}
+#stick i{inset:-23px;background:#fffbee90;box-shadow:0 2px 4px #0005}
+.touch #hud{--pad:54px;--fire:72px}
+#hud :is(#pads,#tdrive) button {
+  position:absolute;width:var(--pad);height:var(--pad);padding:0;gap:2px;flex-direction:column;
+  border-radius:50%;background:#0a1619a8;box-shadow:var(--shadow);border:1px solid #fffbe4a3;
+  touch-action:none;font-size:11px;text-shadow:0 1px 2px #0009;
+}
+#pads svg,#tdrive svg{width:22px;height:22px}
+#hud #pads [data-pad=fire]{right:var(--r);bottom:calc(var(--b) + 54px);height:var(--fire);width:var(--fire);border-color:#ff9b73;background:#28170eab}
+#hud #pads [data-pad=fire] svg{width:30px;height:30px;color:#ff9561}
+#pads [data-pad=use]{right:calc(var(--r) + var(--fire) + 10px);bottom:calc(var(--b) + 54px)}
+#pads [data-pad=jump]{right:calc(var(--r) + var(--fire) + 10px);bottom:calc(var(--b) + var(--pad) + 64px)}
+#pads [data-tap=gun]{right:calc(var(--r) + 6px);bottom:calc(var(--b) + var(--fire) + 64px)}
+#pads [data-tap=load]{right:calc(var(--r) + var(--fire) + 10px);bottom:calc(var(--b) + 2 * var(--pad) + 74px)}
+.can #hud #pads [data-pad=use],#hud :is(#pads,#tdrive) button.dn{background:var(--signal);color:#13100d;text-shadow:none}
+#hud #pads [data-tap=bag],#hud #pads [data-tap=torch],#hud #pads [data-tap=view] {
+  top:calc(var(--t) + 84px);border-radius:3px;height:42px;width:42px;background:var(--case);border-color:var(--rule);
+}
+.touch #pads [data-tap=bag]{right:calc(var(--r) + 64px);top:calc(var(--t) + 84px)}
+.touch #pads [data-tap=torch]{right:calc(var(--r) + 118px);top:calc(var(--t) + 84px)}
+.touch #pads [data-tap=view]{right:calc(var(--r) + 172px);top:calc(var(--t) + 84px)}
+.touch.admin #hud .hud-tools #admb{position:absolute;right:149px;width:65px;background:var(--case)}
+.touch #hud #drive button{padding:0 8px;justify-content:center;min-height:44px}
+.touch #hud #drive{right:calc(var(--r) + 147px)}
+.touch #hud #drive.electric button:last-child{grid-column:span 2}
+#thr {
+  position:absolute;bottom:var(--b);right:var(--r);width:58px;height:clamp(128px,28vh,218px);
+  background:var(--case);border:1px solid #fef7e774;border-radius:4px;overflow:hidden;touch-action:none;
+  pointer-events:auto;text-align:center;font:700 12px/1 var(--mono);text-shadow:0 1px 4px black;
+}
+#thr.cue{border:2px solid var(--signal)}
+#thr span{position:absolute;inset:9px 0 auto;font:700 13px/1 var(--head);letter-spacing:.025em;text-transform:uppercase}
+#thr b{position:absolute;inset:auto 0 10px}
+#hud #thr u{position:absolute;inset:0;transform-origin:bottom;transform:scaleY(0);background:#ff692ec9;border-top:3px solid #fff}
+#hud #tdrive button{bottom:var(--b);right:calc(var(--r) + 68px);width:68px;height:68px;color:#ffaf8b;border-color:#ff966e}
+@media (hover:hover) {
+  #hud :is(.hud-tools,#drive) button:hover,#hud #dispatch:hover,#hud #prompt button:not(:disabled):hover{background:#f5efe5;color:#101c1e}
+  #hud :is(.hud-tools,#drive) button:hover kbd,#hud #dispatch:hover kbd{color:inherit;border-color:#1117}
+}
+@media(min-width:1240px) {
+  #ui:not(.touch) #drive:not(.electric){grid-template-columns:repeat(6,auto);padding:12px}
+}
+@media(min-width:1500px) {
+  #ui:not(.touch) #drive.electric{grid-template-columns:repeat(7,auto)}
+  #hud #drive button{height:46px;font-size:16px}
+}
+@media(max-width:1080px),(max-height:600px) {
+  #hud{--radar:36vw;--edge:12px}
+  #tl{padding:0 9px;font-size:11px;letter-spacing:0;gap:6px}
+  .hud-objective{padding:9px 7px 10px 10px}
+  .hud-leg{font-size:18px}
+  .hud-goal>span{font-size:14px}
+  #hud #dispatch{font-size:13px;gap:4px;padding:0 6px}
+  #tr{width:214px}
+  .hud-meters{gap:11px;padding:10px 11px}
+  #body{width:114px}
+  #power{width:151px;padding-left:11px}
+  .hud-meter{font-size:13px;gap:3px}
+  .hud-meter b{font-size:12px}
+  #hud #drive button{font-size:13px;padding:0 8px;gap:6px}
+  #hud #drive{gap:4px;padding:7px}
+}
+@media(max-width:940px),(max-height:540px) {
+  #hud{--edge:9px;--radar:36vw;--objective:29vw}
+  #tl{height:28px;gap:5px;padding:0 6px;font-size:10px}
+  #hud #tl svg{width:14px}
+  .hud-objective{top:calc(var(--t) + 32px);padding:6px 5px 7px 6px}
+  .hud-goal{gap:3px}
+  .hud-leg{font-size:16px;gap:3px}
+  .hud-goal>span{font-size:13px}
+  #hud .hud-leg svg{width:14px;height:14px}
+  #hud #dispatch{padding:0 6px;height:38px;font-size:12px}
+  #hud #dispatch kbd{min-width:14px;height:17px;padding:0 2px;font-size:10px}
+  .hud-radar{padding:0 8px 5px}
+  .hud-radar-head{height:25px;margin-bottom:2px;gap:4px}
+  .hud-radar-head,#next{font-size:10px;letter-spacing:0}
+  .hud-radar #line{height:37px}
+  #tr{width:clamp(162px,26vw,202px);height:44px;padding:2px 8px 5px;column-gap:5px}
+  #tr b{font-size:29px}#tr small{font-size:9px;margin-left:4px}
+  #state{font-size:12px;gap:5px}
+  #tr i{margin:0;height:3px}
+  .hud-tools,#hud #pads [data-tap=bag],#hud #pads [data-tap=torch],#hud #pads [data-tap=view]{top:calc(var(--t) + 48px)}
+  .hud-meters{padding:8px 10px;gap:10px}
+  #body,#power{gap:6px;width:85px}
+  #power{width:104px;padding-left:10px}
+  .hud-meter{grid-template-columns:17px 1fr;gap:1px 5px}
+  .hud-meter span{display:none}
+  .hud-meter b{text-align:right}
+  .hud-meter i{grid-column:2;height:3px}
+  #gun{font-size:16px;padding:7px 10px;column-gap:7px}
+  #hud #gun svg{width:25px;height:25px}
+  #gun b{font-size:13px}
+  #hud #drive button,.touch #hud #drive button{padding:0 6px;gap:5px}
+  #hud #drive.electric{grid-template-columns:repeat(3,1fr)}
+  #hud #drive.electric button:last-child{grid-column:1/-1}
+  #hud #radio p{padding:6px 8px;font-size:14px}
+  #radio{bottom:calc(var(--b) + 96px)}
+  #toast{top:calc(var(--t) + 78px)}
+  #hud #toast div{font-size:14px;padding:5px 8px}
+  #prompt,.hud-guide{font-size:15px;gap:6px;max-width:52vw;top:calc(50% + 30px)}
+  #hud .hud-guide,#hud #prompt button{padding:7px 10px;min-height:38px}
+}
+@media(orientation:portrait){
+  #hud{--objective:calc(100vw - 2 * var(--l));--radar:calc(100vw - 2 * var(--l))}
+  #tl,.hud-objective,.hud-radar{width:var(--objective)}
+  .hud-radar{top:calc(var(--t) + 118px);min-height:0;overflow:hidden}
+  .hud-radar #line{height:44px}
+  #tr{top:calc(var(--t) + 248px);right:calc(var(--r) + 52px);width:min(168px,42vw)}
+  .hud-tools{top:calc(var(--t) + 248px);right:var(--r);left:auto}
+  #ui.touch #hud #pads [data-tap=bag],#ui.touch #hud #pads [data-tap=torch],#ui.touch #hud #pads [data-tap=view]{top:calc(var(--t) + 308px)}
+  .hud-meters{left:var(--l);right:auto;bottom:calc(var(--b) + 8px)}
+  #radio{top:calc(var(--t) + 250px);bottom:auto;width:min(72vw,320px)}
+  #toast{top:38%}
+  .touch #hud #drive{left:var(--l);right:auto;bottom:calc(var(--b) + 92px);width:calc(100vw - 168px)}
+  #thr{bottom:calc(var(--b) + 8px)}
+  #hud #tdrive button{bottom:calc(var(--b) + 18px)}
+}

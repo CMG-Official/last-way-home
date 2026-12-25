@@ -2,6 +2,7 @@
 import { THREE } from '../kit.js';
 import { STATIONS } from '../route.js';
 import { bits, clock, FONT } from './kita.js';
+import { drape, runner, viaduct } from './fabrics.js';
 const HEAT = ['#000', '#3a0c02', '#8a2404', '#d8480c'], TUNES = [['Harbour waltz', [262, 330, 392, 330, 294, 349, 440, 349, 247, 294, 392, 294, 262, 330, 262, 0]], ['The slow train', [220, 0, 262, 294, 330, 0, 294, 262, 220, 0, 196, 220, 262, 220, 0, 0]], ['Tin roof blues', [196, 233, 262, 277, 262, 233, 196, 0, 175, 196, 233, 262, 294, 262, 233, 196]]];
 const BOOKS = {
   trackbook: ['Track and tide', 'A pocket book for drivers, third printing.\nChapter one. A train is stopped by three things: brakes, hills, and optimism.\nChapter two. Points are set before you reach them. Once you are on them you are only a passenger with a nicer seat.\nSomebody has written in the margin: "ALSO COWS".'],
@@ -13,6 +14,99 @@ const LETTERS = {
   letma: ['A letter from Ma', 'Love,\nThe roof held. The Aldens have moved into the back room with the dog, and I have stopped counting spoons.\nTam has decided you are bringing a pineapple. I have not corrected him.\nCome when you can. Do not come by night. I will leave the lamp on either way.\nMa'],
   lettam: ['A letter from Tam', 'I am 9 now so you missed that.\nI have made a map of where you are. Ma says it is wrong but she does not have a better one.\nHow fast does it go if nobody is looking?\nTam\nPS I can whistle now.'],
   letold: ['A letter that was never posted', 'To whoever has the train after me:\nThe third step sticks in the cold. The left tap is the hot one. The bunk is fine if you sleep with your head to the front.\nShe is a good train. Talk to her on the hills.\nThere is money taped under the desk drawer. I will not be needing it.'] };
+function salon(K, B) {
+  const { box, slab, rod, cyl, lit, stick } = B;
+  const teal = '#135153', green = '#0a3437', walnut = '#72371c', brass = '#efb558', cream = '#ffe2a9';
+  const gild = (p, s) => slab('metal', brass, p, s);
+  // A deep pelmet and pinched velvet tails sit inside the roller blind.
+  for (const d of [-1, 1]) for (const [a, b] of [[-.6, 1.6], [2.8, 4.4], [-4.2, -2.4], [-7.2, -5.4]]) {
+    if (d > 0 && a < -1) continue; // keep the stove and preparation area clear
+    const z = (a + b) / 2;
+    box('paint', green, [1.308 * d, 3.127, z], [.105, .129, b - a + .07], { c: .011 });
+    gild([1.25 * d, 3.08, z], [.015, .012, b - a + .09]);
+    for (const e of [-1, 1]) {
+      const q = e < 0 ? a + .105 : b - .105;
+      drape(K.I, d, d * 1.31, 3.075, q, .21, .986, a < -1 ? '#1b6362' : '#a53d25', { tie: e });
+      cyl('metal', brass, [d * 1.26, 3.118, q], .027, .03, 'x', 8);
+      rod('metal', brass, [d * 1.267, 2.464, q + e * .058], [d * 1.258, 2.34, q + e * .034], .005, 5);
+      cyl('cloth', '#dc922e', [d * 1.258, 2.316, q + e * .034], .019, .063, 'y', 7, .007);
+    }
+  }
+  // The original blind switches and the sleeping berth have separate tracks.
+  // Gather the actual curtain mesh into the foot of the bunk, not the aisle.
+  B.own('cloth', P => drape(P, -1, -.604, 3.063, -1.12, 2.24, 1.34, '#146063', { folds: 18, back: true }), (o, x, dt) => {
+    const v = x.v('curt'), f = o.userData;
+    f.open = f.open === undefined ? v : f.open + (v - f.open) * Math.min(1, dt * 6);
+    o.position.z = 4.738; o.scale.z = .135 + .865 * f.open;
+  });
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12;
+    B.mv('front', [-.604, 3.087, 4.738], 'x', [.023, .056, .017], brass, (q, x) => {
+      const u = .135 + .865 * (K.byId.curt?.t ?? 0);
+      if (q.u === u) return 0;
+      q.u = u; q.p.x = 2.24 * t * u; return 1;
+    });
+  }
+  box('paint', teal, [-.602, 3.185, 3.6], [.114, .135, 2.45], { c: .014 });
+  for (const y of [3.137, 3.233]) gild([-.54, y, 3.6], [.012, .01, 2.39]);
+  for (const z of [2.44, 4.76]) {
+    box('wood', walnut, [-.56, 2.345, z], [.088, 1.69, .09], { c: .014 });
+    for (const y of [1.62, 2.063, 3.055, 3.276]) cyl('metal', brass, [-.56, y, z], .069, .04, 'y', 8);
+    gild([-.512, 2.547, z], [.011, .88, .01]);
+    gild([-.923, 2.09, z], [1, .016, .064]);
+  }
+  for (const z of [2.81, 3.19]) {
+    gild([-.795, 3.327, z], [.012, .056, .065]);
+    slab('leather', '#432210', [-.785, 3.327, z], [.012, .029, .04]);
+  }
+  box('paint', green, [-.538, 3.183, 3.6], [.02, .098, .66]);
+  K.text('Berth 01', [-.525, 3.184, 3.6], 'x', .066, { color: cream });
+  lit('front', [-.735, 3.15, 3.55], '-y', [1.76, .029, .012], '#ffe0aa', '#ffb452', x => x.power && x.v('read') ? 1.45 : 0, { up: 'x' });
+  for (let j = 0; j < 6; j++) {
+    const x = -1.3 + j * .15;
+    box('leather', j & 1 ? green : teal, [x, 1.872, 2.472], [.148, .384, .072], { c: .035 });
+    cyl('metal', brass, [x, 1.976, 2.51], .01, .006, 'z', 7);
+  }
+  // Framed travel print hung over the reading chair. A pencilled note on the back.
+  const poster = [-1.379, 2.756, 2.14];
+  box('wood', walnut, poster, [.047, .798, .625], { c: .011 });
+  gild([-1.354, 2.756, 2.14], [.006, .763, .586]);
+  stick('viaduct', [-1.349, 2.756, 2.14], 'x', .55, .731, viaduct, { res: 500 });
+  K.item('postcard', 'Read the pencilled directions', 'front', [-1.347, 2.375, 2.14], 'x', [.24, .037, .005], {
+    r: .127, color: '#ce983b', sound: 'page', on: x => x.note('On the back of the print',
+      'Two Rivers, 19.6 km. Look for the ironwork above the water.\n\nIf we get separated, wait at the station. I will take the first train that stops. If none of them stop, I will walk.\n\nThere is a little drawing of a bear under the signature.')
+  });
+  // Channel-stitched banquettes, brass kick plates and a beaded table edge.
+  for (const d of [-1, 1]) {
+    const z = .91 + d * 1.15;
+    box('wood', walnut, [1.08, 1.928, z + d * .201], [.67, .671, .071], { c: .023 });
+    for (let i = 0; i < 5; i++) {
+      const x = .824 + i * .128;
+      box('leather', i % 2 ? teal : '#195758', [x, 1.942, z + d * .135], [.127, .538, .092], { c: .041 });
+      cyl('metal', brass, [x, 1.974, z + d * .088], .009, .005, 'z', 8);
+    }
+    gild([.746, 1.601, z], [.014, .018, .44]);
+    gild([1.08, 2.246, z + d * .173], [.67, .012, .064]);
+  }
+  gild([.687, 1.935, .9], [.009, .012, 1.325]);
+  // Fiddle rails on the shelves keep tins and books aboard around tight curves.
+  for (const [x, z, length, levels] of [[-1.11, -4.8, 1.1, [1.62, 2, 2.38, 2.76, 3.14]], [-1.127, -1.51, 1.61, [1.66, 2.06, 2.44, 2.8, 3.16]]]) {
+    for (const y of levels) {
+      const h = y + (z < -3 ? .081 : .033);
+      cyl('metal', brass, [x, h, z], .008, length, 'z', 6);
+      for (const s of [-1, 1]) gild([x, (y + h) / 2, z + s * (length / 2 - .015)], [.021, h - y, .021]);
+    }
+    for (const s of [-1, 1]) box('wood', walnut, [x, 2.39, z + s * (length / 2 - .01)], [.056, 2.29, .058], { c: .01 });
+  }
+  for (const [a, b] of [[-7.35, -3.69], [-2.73, -2.08]]) gild([.728, 2.079, (a + b) / 2], [.009, .012, b - a]);
+  // Swan-neck pendant fittings and an opal diffuser under the shade.
+  for (const [x, y, z, r, id] of [[.95, 2.88, .9, .173, 'pend'], [1.24, 2.22, 3.08, .104, 'dlamp'], [-1.2, 2.56, 2.62, .073, 'read']]) {
+    cyl('metal', brass, [x, y, z], r, .016, 'y', 20);
+    lit('can', [x, y - .009, z], '-y', [r * 1.75, r * 1.75, .016], '#efdcbd', '#ffbd68', x => x.power && x.v(id) ? 1.5 : 0);
+  }
+  for (const y of [3.085, 3.14, 3.48, 3.55]) cyl('metal', brass, [.95, y, .9], .032, .047, 'y', 10);
+}
+
 export default {
   build(K) {
     const B = bits(K), { box, slab, cyl, lathe, ball, rod, jar, bottle, stick, mark, mv, lit, door, paper, cable } = B, W1 = '#6f4a2c', W2 = '#8a6240', W3 = '#4c3120', CR = '#d8c9a4', BR = '#b08a48', ST = '#a9adab', EN = '#dcd6c4', lampOn = x => x.power ? 1 : 0, say = (t, bad) => x => x.toast(t, bad), sc = x => x.v('scene');
@@ -25,7 +119,7 @@ export default {
     slab('cloth', '#cdc09c', [0, 3.692, 0], [2.8, .012, 16.7]);
     B.pipe('#a07a4c', [[1.33, 3.56, -8.2], [1.33, 3.56, 5.3], [1.33, 3.56, 8.2]], .016); B.cable('#2a2622', [[-1.33, 3.6, -8.2], [-1.33, 3.57, -5], [-1.33, 3.6, -2], [-1.33, 3.57, 1], [-1.33, 3.6, 4], [-1.33, 3.58, 8.2]], .009, 24);
     // rugs and wear on the floor
-    stick(null, [-.1, 1.2, .75], 'y', 1.0, 3.7, (g, w, h) => { g.fillStyle = '#6e2f26'; g.fillRect(0, 0, w, h); g.fillStyle = '#c79a55'; g.fillRect(w * .06, h * .02, w * .88, h * .96); g.fillStyle = '#7d3a2c'; g.fillRect(w * .1, h * .032, w * .8, h * .936); for (let i = 0; i < 11; i++) { const y = h * (.08 + i * .084); g.fillStyle = ['#2f4a4a', '#c79a55', '#31425c'][i % 3]; g.beginPath(); g.moveTo(w / 2, y - h * .034); g.lineTo(w * .82, y); g.lineTo(w / 2, y + h * .034); g.lineTo(w * .18, y); g.fill(); g.fillStyle = '#e2cfa2'; g.beginPath(); g.moveTo(w / 2, y - h * .014); g.lineTo(w * .62, y); g.lineTo(w / 2, y + h * .014); g.lineTo(w * .38, y); g.fill(); } for (let i = 0; i < h; i += 2) { g.fillStyle = `rgba(20,10,6,${.05 + Math.random() * .12})`; g.fillRect(0, i, w, 1); } B.soft(g, w * .5, h * .55, w * .7, '210,190,150', .16); }, { res: 260, lift: .006 });
+    stick(null, [-.1, 1.2, .75], 'y', 1.0, 3.7, runner, { res: 260, lift: .006 });
     stick(null, [.42, 1.2, -4.9], 'y', .5, .95, (g, w, h) => { g.fillStyle = '#8d8a80'; g.fillRect(0, 0, w, h); for (let i = 0; i < 14; i++) { g.fillStyle = ['#5a6b72', '#c9c2ae', '#7d4b3c'][i % 3]; g.fillRect(0, i * h / 14, w, h / 28); } for (let i = 0; i < h; i += 2) { g.fillStyle = `rgba(20,16,10,${Math.random() * .16})`; g.fillRect(0, i, w, 1); } }, { res: 240, lift: .005 });
     B.floor(); for (const z of [-6.6, -4.2, 3.1, 7.4]) mark('scuff', [.1, 1.2, z], 'y', 1.0, 1.6); for (const [x, z0, z1] of [[.72, -7.4, -2.05], [-.96, -7.15, -4.2]]) mark('fade', [x, 1.2, (z0 + z1) / 2], 'y', z1 - z0, .3, { up: x > 0 ? 'x' : '-x' });
 
@@ -120,7 +214,8 @@ export default {
     const quilt = (P, l, z, t) => { const c = ['#7a4438', '#8a6a44', '#5a6660', '#94835e'], n = Math.round(l / .23); for (let i = 0; i < 4; i++) for (let j = 0; j < n; j++) B.soft3(c[(i * 3 + j * 5 + (i * j) % 3) % 4], [-1.29 + i * .243, 1.705, z - l / 2 + (j + .5) * l / n], [.252, t, l / n + .012], { crease: .006, P }); for (let j = 0; j < n; j++) B.soft3(c[(j * 3 + 1) % 4], [-.43, 1.6, z - l / 2 + (j + .5) * l / n], [.05, .24, l / n + .01], { crease: .004, P }); }; B.own('cloth', P => quilt(P, 1.38, 4.03, .06), (o, x) => o.children[0].visible = !x.v('blanket')); B.own('cloth', P => { quilt(P, .46, 4.46, .13); }, (o, x) => o.children[0].visible = !!x.v('blanket')); K.item('blanket', 'Blanket', 'front', [-.7, 1.742, 4.42], 'y', [.22, .3, .02], { up: 'x', color: '#8a7a56', momentary: false, lift: .02, sound: 'page', text: (x, v) => v ? 'Pull the blanket up' : 'Fold the blanket back', on: x => x.sound('page') });
     [['bed1', 'Bed drawer', 3.05, x => B.find(x, 'b1', 'money', 4, 'Winter jumpers. 4 in the pocket of one', 'Winter jumpers')], ['bed2', 'Boots drawer', 4.15, x => B.find(x, 'b2', 'scrap', 2, 'Boots with steel toes. The steel is useful. 2 scrap', 'Boots without toes')]].forEach(([id, n, z, f]) => K.opener('drawer', id, n, [-.44, 1.345, z], 'x', 1.0, .2, { depth: .5, color: '#7a5030', on: (x, v) => v && f(x) }));
     box('wood', W1, [-1.02, 3.17, bz], [.8, .035, 2.34], { c: .01, ao: 0 }); for (const z of [2.44, 4.76]) box('wood', W1, [-.63, 2.65, z], [.045, 1.1, .045], { c: .008 }); box('leather', '#5d3a24', [-1.05, 3.31, 3.0], [.5, .22, .7], { c: .04, ao: 0 }); for (const z of [2.8, 3.2]) box('leather', '#3a2416', [-1.05, 3.31, z], [.51, .23, .035], { c: .004, ao: 0 }); cyl('cloth', '#4f6a7a', [-1.05, 3.3, 3.75], .1, .66, 'x', 14); cyl('cloth', '#b9a67a', [-1.05, 3.29, 4.0], .09, .66, 'x', 14); box('cloth', '#8a4a3c', [-1.05, 3.26, 4.4], [.6, .14, .44], { c: .05, ao: 0 });
-    rod('metal', BR, [-.6, 3.1, 2.46], [-.6, 3.1, 4.74], .009, 7); for (let i = 0; i < 9; i++) mv('front', [-.6, 2.42, 0], 'x', [.29, 1.3, .02], i & 1 ? '#4a5f58' : '#53695f', (o, x, dt) => { const v = x.v('curt'), t = o.t = o.t === undefined ? v : o.t + (v - o.t) * Math.min(1, dt * 4); if (Math.abs((o.q ?? -1) - t) < .002) return 0; o.q = t; const z = 4.7 - i * (.032 + t * .225); o.p.x = -z; o.p.z = (i & 1 ? .02 : -.02); o.r.y = (i & 1 ? 1 : -1) * (1.2 - t * .95); return 1; }); K.control('pull', 'curt', 'Bunk curtain', [-.605, 2.72, 2.44], [.5, 0, -.87], { size: .055, color: BR, text: (x, v) => v ? 'Open the bunk curtain' : 'Draw the bunk curtain', on: x => x.sound('page') });
+    rod('metal', BR, [-.6, 3.1, 2.46], [-.6, 3.1, 4.74], .009, 7); K.control('pull', 'curt', 'Bunk curtain', [-.605, 2.72, 2.44], [.5, 0, -.87], { size: .055, color: BR, text: (x, v) => v ? 'Open the bunk curtain' : 'Draw the bunk curtain', on: x => x.sound('page') });
+    salon(K, B);
     // head of the bunk: lamp, clock, bear
     box('wood', W2, [-1.33, 2.1, 2.62], [.16, .025, .34], { c: .006, ao: 0 }); cyl('metal', BR, [-1.39, 2.62, 2.62], .035, .02, 'x', 12); rod('metal', BR, [-1.38, 2.62, 2.62], [-1.26, 2.68, 2.62], .008, 6); lathe('metal', '#4a6a5a', [-1.2, 2.56, 2.62], [[.07, 0], [.065, .02], [.03, .1], [.012, .11]], 14); lit('blob', [-1.2, 2.545, 2.62], 'y', [.05, .05, .05], '#e8dcc0', '#ffcf8a', x => x.power && x.v('read') ? 1.8 : 0); K.control('toggle', 'read', 'Reading lamp', [-1.402, 2.42, 2.62], 'x', { size: .03, label: 'Lamp', labelColor: '#4a3c28', on: () => {} }); K.lamp([-1.12, 2.45, 2.72], '#ffc27a', .5, 2.0, x => x.power && x.v('read') ? 1 : 0);
     box('metal', '#a8402c', [-1.32, 2.175, 2.68], [.06, .12, .13], { c: .025, ao: 0 }); K.gauge('alarm', [-1.288, 2.178, 2.68], 'x', .046, x => (x.T.hour() % 12) / 12, { label: false }); K.control('knob', 'alset', 'Alarm', [-1.32, 2.236, 2.68], 'y', { up: 'x', size: .026, states: ['Off', '5:00', '7:00', '12:00', '18:00'], color: BR, on: (x, v) => { x.store._al = undefined; x.toast(v ? `Alarm set for ${['', '5:00', '7:00', 'noon', '18:00, before dark'][v]}` : 'Alarm off'); } });
