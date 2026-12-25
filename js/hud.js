@@ -1,7 +1,6 @@
 // The driver's instruments, on foot and in the cab.
-import { REGIONS, WEAPONS, LANE, clamp } from './config.js';
+import { REGIONS, WEAPONS, LANE, TOTAL, clamp } from './config.js';
 import { STATIONS, nextPoints, POINTS, PLEN, WIRES, TUNNELS } from './route.js';
-import { dispatchHUD } from './dispatch.js';
 
 const $ = s => document.querySelector(s);
 function el(tag, cls, ...children) {
@@ -325,10 +324,10 @@ export function createHUD({ coarse, H }) {
   if (!coarse) dispatch.append(el('kbd', '', 'M'));
   dispatch.onclick = () => H.dispatch?.();
   const title = el('strong'), hint = el('span'), progress = el('u');
-  const goal = el('div', 'hud-goal', el('div', 'hud-leg', icon('objective'), title), hint, el('i', '', progress));
+  const goal = el('div', 'hud-goal', el('div', 'hud-leg', icon('pin'), title), hint, el('i', '', progress));
   goal.setAttribute('aria-live', 'polite');
   const obj = el('div', 'hud-objective', goal, dispatch);
-  const range = el('span'), radarLabel = el('span', '', 'Radar'), radarHead = el('div', 'hud-radar-head', icon('radar'), radarLabel, next, range);
+  const range = el('span'), radarLabel = el('span', '', 'Line'), radarHead = el('div', 'hud-radar-head', icon('track'), radarLabel, next, range);
   const radar = el('div', 'hud-radar', radarHead, line);
   const speed = el('u'), tr = $('#tr'), bag = $('#bagb'), admin = $('#admb');
   tr.append(el('i', '', speed));
@@ -355,7 +354,7 @@ export function createHUD({ coarse, H }) {
     const dist = st ? st.s + T.len() / 2 - S.s : 0;
     set(next, !st ? '' : dist < 95 ? st.name : `${st.name} · ${distance(dist)}`);
     set(range, distance(T.range()));
-    set(radarLabel, P.radar ? 'Radar' : 'Radar off');
+    set(radarLabel, P.radar ? 'Line' : 'Line dark');
     radar.classList.toggle('off', !P.radar);
     drawLine(S, T, time);
     if (dashboard) dash({ S, T, time, dash: dashboard, radar: receiver });
@@ -379,10 +378,13 @@ export function createHUD({ coarse, H }) {
     engine(health / 100, `${health | 0}%`, S.ehp < 40 || cooling && S.cool < 30, cooling ? 'Coolant' : 'Engine');
     ui.classList.toggle('admin', !!S.admin);
     if (!S.admin) {
-      const goal = dispatchHUD(S, T);
-      set(title, goal.title); set(hint, goal.text);
-      obj.classList.toggle('ready', !!goal.ready);
-      const leg = clamp(goal.progress).toFixed(3);
+      const open = [S.eopen, ...S.carts.map(c => c.open)].flat().filter(v => v === 1).length;
+      const doors = open ? `${open} door${open > 1 ? 's' : ''} open` : 'Doors shut';
+      const left = st ? Math.max(0, st.s - S.s) : 0;
+      set(title, st ? st.name : 'Hearthstead');
+      set(hint, st && left < 90 ? `${doors} · Stop here` : `${doors} · ${distance(left)} to go`);
+      obj.classList.toggle('ready', !!(S.dispatch?.pending?.some(Boolean)));
+      const leg = clamp(S.s / TOTAL).toFixed(3);
       if (prevLeg !== leg) { prevLeg = leg; progress.style.transform = `scaleX(${leg})`; }
     }
     const g = WEAPONS[S.gun], roof = U.seat === 'gun', id = roof ? 'gun' : S.gun;

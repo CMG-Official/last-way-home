@@ -13,6 +13,7 @@ Run it locally with any static server, for example `python3 -m http.server`, the
 - `js/land.js` + `js/ground.js` land, track, plants, water. `js/sky.js` sun, night, weather. `js/stations.js`, `js/carts.js`, `js/train.js`, `js/folk.js`, `js/fx.js`, `js/hands.js`, `js/post.js`, `js/kit.js` the rest of the picture.
 - `js/ui.js`, `js/hud.js`, `css/game.css`, `css/hud.css` screens. `js/dispatch.js` optional line orders, paid in coins and fitted parts. `js/audio.js` sound, all made in code.
 - `M` opens Dispatch. Orders never block the line.
+- Shut doors keep the dead outside. They can bang on a closed door. They come in only through a door you opened. Climbers can still reach the roof.
 
 Saves are in localStorage: `lastwayhome.save0..2`, `lastwayhome.last`. The game saves on arrival at a safe station and after sleeping.
 
