@@ -11,12 +11,13 @@ Run it locally with any static server, for example `python3 -m http.server`, the
 - `js/sim.js` rules with no graphics: motors, power, fuel, autopilot, collisions, hunger, trade, jobs, crew. `js/story.js` all story text.
 - `js/play.js` walking, using things, weapons, zombies. `js/main.js` loop, lights, saving, events.
 - `js/land.js` + `js/ground.js` land, track, plants, water. `js/sky.js` sun, night, weather. `js/stations.js`, `js/carts.js`, `js/train.js`, `js/folk.js`, `js/fx.js`, `js/hands.js`, `js/post.js`, `js/kit.js` the rest of the picture.
-- `js/ui.js`, `css/game.css` screens. `js/audio.js` sound, all made in code.
+- `js/ui.js`, `js/hud.js`, `css/game.css`, `css/hud.css` screens. `js/dispatch.js` optional line orders, paid in coins and fitted parts. `js/audio.js` sound, all made in code.
+- `M` opens Dispatch. Orders never block the line.
 
 Saves are in localStorage: `lastwayhome.save0..2`, `lastwayhome.last`. The game saves on arrival at a safe station and after sleeping.
 
 ## Checks (dev/, not part of the online page)
-- No browser: `node dev/check-route.mjs`, `node dev/speed.mjs` (engine speeds), `node dev/bot.mjs 10` (balance), `node dev/trains.mjs` (autopilot against oncoming trains).
+- No browser: `node dev/check-route.mjs`, `node dev/speed.mjs` (engine speeds), `node dev/bot.mjs 10` (balance), `node dev/trains.mjs` (autopilot against oncoming trains), `node dev/dispatch.mjs` (line orders).
 - In the browser: `node dev/play.mjs outdir dev/X.mjs` with first2, fight, ride, far, power, walk, soak, or phone (`--touch=1 --q=low --w=390 --h=844`). Read the results: "problems: 0" only counts script errors. Needs `three@0.180.0` and `playwright`: run `npm i --no-save three@0.180.0 playwright`, or point `THREE_DIR` and `PLAYWRIGHT_DIR` (a node_modules folder) at copies you have.
 - `python3 dev/site.py` packs the website into `site/`.
 
