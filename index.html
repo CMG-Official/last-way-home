@@ -1,0 +1,27 @@
+<title>Last way home</title>
+<meta name="claude:search" content="A first-person 3D train survival game in the browser with saved progress. You live on a moving train, drive it across coast, plains, valleys, desert, hills and snow, keep its engine and power running, switch tracks around wrecks and oncoming trains, loot stations by day and hold off zombies at night on the way home. Engines and carts can be bought and swapped. Mouse and keyboard, touch or gamepad.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@600;700;800;900&family=Sofia+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/game.css">
+<canvas id="view"></canvas>
+<div id="ui" data-mode="load">
+  <section id="load"><h1>Last way home</h1><i><b></b></i></section>
+  <section id="title"><h1>Last way home</h1><p>The outbreak caught you at the bottom of the country. Your family is at the top of it. You have a train.</p>
+    <button id="cont" class="big" hidden>Continue</button><button id="go" class="big">Start a journey</button><button class="plain" data-act="sandbox">Admin sandbox</button>
+    <dl id="keys"></dl><div class="opts"><button data-act="mute"></button><span>Graphics</span><button data-q="low">Low</button><button data-q="medium">Medium</button><button data-q="high">High</button><button data-q="ultra">Ultra</button></div></section>
+  <section id="hud">
+    <div id="tl"><b id="clock"></b><span id="where"></span><span id="next"></span></div>
+    <canvas id="line"></canvas>
+    <div id="tr"><b><span id="kmh">0</span><small>km/h</small></b><span id="state"></span></div>
+    <div id="ret"><i></i><svg viewBox="0 0 60 60"><circle cx="30" cy="30" r="26"/></svg><em></em></div>
+    <div id="prompt"></div><div id="toast" aria-live="polite"></div><div id="radio"></div>
+    <div id="body"></div><div id="power"></div><div id="gun"><span></span><b></b></div><div id="drive"></div>
+    <button id="pz" data-act="pause" aria-label="Pause"><i></i><i></i></button><button id="bagb" data-act="bag">Bag</button><button id="admb" data-act="admin">Admin</button>
+    <div id="stick"><i></i></div><div id="pads"><button data-pad="fire" aria-label="Hit"><svg viewBox="0 0 24 24"><path d="M12 3v5m0 8v5M3 12h5m8 0h5M12 11.500v1"/></svg><span>Hit</span></button><button data-pad="use" aria-label="Use"><svg viewBox="0 0 24 24"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10m0-1V3.5a1.5 1.5 0 0 1 3 0V10m0-.5a1.5 1.5 0 0 1 3 0V15c0 4-2 6-5.5 6S7 19 5.500 16L4 12.500a1.400 1.400 0 0 1 2.500-1.200L9 14"/></svg><span>Use</span></button><button data-pad="jump" aria-label="Jump"><svg viewBox="0 0 24 24"><path d="M6 14l6-6 6 6M6 20l6-6 6 6"/></svg><span>Jump</span></button><button data-tap="gun" aria-label="Swap"><svg viewBox="0 0 24 24"><path d="M4 8h13l-3-3m6 11H7l3 3"/></svg><span>Swap</span></button><button data-tap="load" aria-label="Reload"><svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2-5m2-3v4h-4"/></svg><span>Reload</span></button><button data-tap="torch" aria-label="Torch"><svg viewBox="0 0 24 24"><path d="M9 3h6l-1 6v11h-4V9L9 3zm3 9v2"/></svg><span>Torch</span></button><button data-tap="view" aria-label="View"><svg viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></svg><span>View</span></button><button data-tap="bag" aria-label="Bag"><svg viewBox="0 0 24 24"><path d="M5 9h14l1 11H4L5 9zm4 0V7a3 3 0 0 1 6 0v2"/></svg><span>Bag</span></button></div><div id="tdrive"><div id="thr" role="slider" aria-label="Throttle" aria-valuemin="0" aria-valuemax="100"><u></u><b>Throttle</b></div><button data-pad="jump" aria-label="Brake"><svg viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zm0 4v5m0 2.500v.5"/></svg><span>Brake</span></button></div>
+  </section>
+  <section id="panel"></section>
+  <section id="pause"><h2>Paused</h2><p id="saved">The game saves when you stop at a safe station and when you sleep.</p><button class="big" data-act="resume">Back to the train</button><div class="opts"><button data-act="mute"></button><button data-act="rescue" id="resc">Radio for fuel, costs a day</button><button data-act="reload">Go back to the last save</button><button data-act="quit">Leave without saving</button></div></section>
+  <section id="end"><h2></h2><p></p><dl></dl><button class="big" data-act="again"></button><button class="plain" data-act="title">Main menu</button></section>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+<script type="module" src="js/main.js"></script>

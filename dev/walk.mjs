@@ -1,0 +1,17 @@
+export default [
+ ['begin', `g.start(0,'Asha','passenger');S.clock=10;await w(500);return 1`, 1],
+ ['rearward', `U.f=0;U.x=.8;U.z=-3;U.yaw=Math.PI;U.pitch=0;S.carts.push({type:'clinic',on:true,hp:100,open:[0,0]},{type:'battery',on:true,hp:100,open:[0,0]},{type:'farm',on:true,hp:100,open:[0,0]},{type:'workshop',on:true,hp:100,open:[0,0]});g.train.sync(S);const log=[];key('ShiftLeft',1);key('KeyW',1);let lf=0,t0=performance.now(),st=performance.now(),lz=0;while(performance.now()-t0<23000){await w(120);if(U.f>0||U.z>5)U.yaw=Math.PI-Math.max(-.6,Math.min(.6,U.x*.9));if(U.f!==lf){log.push(U.f);lf=U.f}if(U.f===8&&U.z>7)break}key('KeyW',0);key('ShiftLeft',0);return [log,U.f,U.x.toFixed(2),U.z.toFixed(1),((performance.now()-t0)/1000).toFixed(0)+' s']`],
+ ['uncouple', `U.f=7;U.x=0;U.z=7.8;U.yaw=2.75;U.pitch=-.35;await w(400);const a=$('#prompt').textContent,n=S.carts.length;await hold('KeyE',3000);await w(200);return [a,n,'->',S.carts.length,g.train.cars.length]`],
+ ['doorout', `U.f=1;U.x=0;U.z=6.3;U.yaw=Math.PI/2;U.pitch=-.1;await w(300);const a=$('#prompt').textContent;await tap('KeyE');await w(400);await hold('KeyW',1500);return [a,U.f,U.u.toFixed(1),U.y.toFixed(2)]`],
+ ['hall', `const s0=g.STATIONS[0].s;U.s=s0+8;U.u=-7;U.yaw=Math.PI/2;await hold('KeyW',1600);const r=[U.u.toFixed(1),(U.s-s0).toFixed(1),U.y];return r`],
+ ['backyard', `const s0=g.STATIONS[0].s;U.s=s0+13;U.u=-16;U.yaw=Math.PI/2;await hold('KeyW',2600);return [U.u.toFixed(1),U.y.toFixed(2)]`],
+ ['upstairs', `U.yaw=-Math.PI/2;await hold('KeyW',2600);return [U.u.toFixed(1),U.y.toFixed(2)]`],
+ ['offplat', `const s0=g.STATIONS[0].s;U.s=s0-60;U.u=-3;U.y=1.1;U.yaw=-Math.PI/2;await hold('KeyW',900);const a=[U.u.toFixed(1),U.y.toFixed(2),S.hp|0];U.yaw=Math.PI/2;key('KeyW',1);await w(500);await tap('Space');await w(500);key('KeyW',0);return [a,U.u.toFixed(1),U.y.toFixed(2)]`],
+ ['boardin', `const c=g.train.cars[1];U.s=c.s-6.3;U.u=c.u-3;U.y=1.1;U.yaw=-Math.PI/2;await w(200);await hold('KeyW',900);return [U.f,U.x.toFixed(1),U.y]`],
+ ['ladder', `const c=g.train.cars[2];U.f=2;U.x=0;U.z=8.3;U.yaw=Math.PI+.5;U.pitch=.05;await w(300);const a=$('#prompt').textContent;await tap('KeyE');await w(300);return [a,U.roof,U.f]`],
+ ['roofwalk', `U.yaw=0;U.pitch=-.1;await hold('KeyW',3000);const f=U.f;return [U.roof,f,U.z.toFixed(1),U.y]`],
+ ['loot', `Object.assign(S,{s:g.STATIONS[1].s+52,spd:0});await w(1200);g.play.Z.length=0;const st=g.play.station,out=[];U.roof=false;U.f=-1;for(const l of st.loot){const p=l.p;for(const [dx,dz] of [[1.2,0],[-1.2,0],[0,1.2],[0,-1.2]]){U.u=p[0]+dx;U.s=st.st.s-(p[2]+dz);U.y=p[1]>1?1.1:-.5;await w(50);const ddx=p[0]-U.u,ddz=p[2]+(U.s-st.st.s);U.yaw=Math.atan2(-ddx,-ddz);U.pitch=Math.atan2(p[1]-U.y-1.66,Math.hypot(ddx,ddz));await w(110);g.play.Z.length=0;if($('#prompt').textContent.includes('Hold'))break}out.push(l.kind+':'+($('#prompt').textContent.includes('Hold')?'ok':'NO'))}return out`],
+ ['looting', `const m=S.stats.loot;await hold('KeyE',2600);await w(300);return [m,'->',S.stats.loot,$('#toast').textContent]`],
+ ['guest', `const st=g.play.station;st.guest={name:'Sefa',role:'mechanic',line:'I kept buses running for twenty years.',bite:true,p:[-16.6,1.1,8.6],yaw:-1.4,cloth:[.3,.2,.1],skin:[.5,.3,.2],ph:0};U.u=-14.8;U.y=1.1;U.s=st.st.s-9.4;U.yaw=1.2;U.pitch=0;await w(500);const a=$('#prompt').textContent;await tap('KeyE');await w(300);return [a,g.G.mode]`],
+ ['taken', `click('#panel .big');await w(300);S.crew[0].bite=.5;U.f=2;U.x=0;U.z=5;U.y=1.2;await w(1500);return [S.crew.length,g.play.Z.filter(z=>z.f>=0).map(z=>z.kind+z.f)]`],
+];

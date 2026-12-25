@@ -1,0 +1,3 @@
+// photographed textures (CC0) in this folder. PHOTOS: NAME_c.jpg (colour) is here. RELIEF: NAME_n.jpg (surface relief) is here too
+export const PHOTOS = ['brick_wall_10', 'clay_plaster', 'cliff_side', 'coast_sand_05', 'concrete_floor_worn_02', 'corrugated_iron_02', 'forrest_ground_01', 'gravel_floor_02', 'green_metal_rust', 'knotted_pine_bark', 'leafy_grass', 'oak_veneer_01', 'snow_02', 'worn_planks'];
+export const RELIEF = ['brick_wall_10', 'clay_plaster', 'cliff_side', 'coast_sand_05', 'concrete_floor_worn_02', 'corrugated_iron_02', 'forrest_ground_01', 'gravel_floor_02', 'green_metal_rust', 'knotted_pine_bark', 'leafy_grass', 'oak_veneer_01', 'snow_02', 'worn_planks'];

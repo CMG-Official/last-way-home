@@ -1,0 +1,7 @@
+const go = (s, hour, x = '') => `Object.assign(S,{s:${s},spd:15,thr:.7,auto:false,clock:24+${hour},hp:100,hunger:90,running:true,fuel:900,ehp:100,on:null,over:false,trans:[],lane:0,want:0});S.haz=[];g.play.Z.length=0;U.roof=false;U.f=0;U.seat=null;g.play.sit('drive');g.G.fade=0;${x};await w(2600);return [S.s|0,S.exp|0]`;
+export default [
+ ['begin', `g.start(0,'Asha','passenger');S.gen=true;T.startEngine();S.money=9000;T.setEngine('wap8');S.pans=true;T.startEngine();g.train.sync(S);await w(500);return S.engine`, 1],
+ ['tunnel', go(17300, 12)], ['valley', go(18850, 8, `U.yaw=-.5`)], ['desert', go(25100, 16.5, `g.G.stormT=99`)], ['sandstorm', go(27400, 13, `g.G.storm=1;g.G.stormOn=1;g.G.stormT=99`)], ['hills', go(35300, 9, `g.G.storm=0;g.G.stormOn=0;U.yaw=.6`)],
+ ['roofsnow', go(41700, 10, `g.play.stand();U.f=2;U.roof=true;U.y=4.13;U.z=0;U.yaw=.35;U.pitch=-.12`)], ['bigbridge', go(45100, 7.2, `g.play.stand();U.f=3;U.roof=true;U.y=4.13;U.z=0;U.yaw=-.4;U.pitch=-.15`)], ['blizzard', go(43900, 22, `g.G.storm=1;g.G.stormOn=1;g.G.stormT=99`)],
+ ['home', `g.play.stand();Object.assign(S,{s:g.STATIONS[15].s+50,spd:0,thr:0,clock:24*8+17.8});g.G.storm=0;g.G.stormOn=0;U.f=-1;U.y=1.1;U.u=-5.6;U.s=g.STATIONS[15].s+26.4;U.yaw=-.5;U.pitch=0;U.roof=false;await w(1500);return [$('#prompt').textContent,g.play.station?.st.name]`],
+ ['ending', `await tap('KeyE');await w(500);return [g.G.mode,$('#end h2').textContent,$('#end .big').textContent]`], ['endless', `click('#end .big');await w(900);return [g.G.mode,S.loop,g.S.loop,g.S.s|0,g.S.engine,g.S.carts.length]`]];

@@ -1,0 +1,4 @@
+// how many controls each coach has, and how fast the game is
+export default [['all', `g.start(0,'t','turret');await w(600);const s=g.S;s.clock=10;for(const t of ['workshop','farm','clinic','battery','passenger'])s.carts.push({type:t,on:true,hp:100,open:[0,0]});const t0=performance.now();g.train.sync(s);const ms=performance.now()-t0|0;await w(400);return [ms+' ms',g.train.cars.map(c=>c.type+':'+(c.o.kit.gadgets.length+c.o.kit.uses.length)).join(' ')]`],
+ ['people', `U.f=-1;U.y=1.1;U.u=-4.6;U.s=g.STATIONS[0].s-20;U.yaw=0;U.pitch=-.05;g.play.Z.length=0;const K=['walker','runner','climber','brute'];K.forEach((k,i)=>g.play.spawn(k,{u:-6.4+i*1.15,s:U.s+3.2,y:1.1,alert:0,ww:false,idle:99,yaw:3.14}));await w(500);return 1`],
+ ['hall', `g.play.Z.length=0;U.u=-13;U.s=g.STATIONS[0].s+12;U.yaw=.25;U.pitch=0;await w(700);return 1`], ['ride', `S.s=9000;S.spd=20;S.clock=17.4;U.f=2;U.roof=true;U.y=4.13;U.x=0;U.z=0;U.yaw=-.4;U.pitch=-.08;await w(2500);return 1`]];

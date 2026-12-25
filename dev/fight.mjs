@@ -1,0 +1,14 @@
+const go = (st, off, hour, x = '') => `Object.assign(S,{s:g.STATIONS[${st}].s+${off},spd:0,thr:0,auto:false,clock:24+${hour},hp:100,hunger:90});S.haz=S.haz.filter(h=>Math.abs(h.s-S.s)>1500);${x}`;
+export default [
+ ['begin', `g.start(0,'Asha','turret');await w(600);S.clock=10;return g.G.mode`, 1],
+ ['market', `U.f=-1;U.y=1.1;U.s=g.STATIONS[0].s+22;U.u=-5;U.yaw=.55;U.pitch=0;await w(500);return $('#prompt').textContent`], ['trade', `await tap('KeyE');await w(300);return g.G.mode`], ['yard', `await tap('KeyE');await w(200);U.s=g.STATIONS[0].s-22;U.u=-5;U.yaw=2.6;await w(400);const a=$('#prompt').textContent;S.money=2500;await tap('KeyE');await w(300);return [a,g.G.mode]`],
+ ['hall', `await tap('KeyE');U.s=g.STATIONS[0].s+10;U.u=-12;U.yaw=2.2;await w(500);return [g.G.mode,U.y]`],
+ ['arrive', go(2, 52, 10) + `U.f=2;U.x=0;U.z=5;U.y=1.2;await w(2500);return [g.play.station?.st.name,g.play.Z.length]`, 1],
+ ['zeds', `S.carts[1].open=[1,0];U.f=-1;U.y=1.1;U.u=-4.4;U.s=g.STATIONS[2].s+40;U.yaw=3.0;U.pitch=0;S.hp=100;await w(1500);return [g.play.Z.map(z=>z.kind[0]+(z.alert>0?1:0)).join(' '),S.hp|0]`],
+ ['shoot', `S.gun='pistol';S.items.ammo=99;S.hp=100;let k0=S.stats.kills;for(let i=0;i<16;i++){let b=null,bd=1e9;for(const z of g.play.Z){if(z.dead||z.f>=0)continue;const d=Math.hypot(z.u-U.u,z.s-U.s);if(d<bd){bd=d;b=z}}if(!b)break;U.yaw=Math.atan2(-(b.u-U.u),b.s-U.s);U.pitch=Math.atan2(b.y+1.3*b.scale-U.y-1.66,bd);await w(30);U.touch.fire=true;await w(60);U.touch.fire=false;await w(230)}return ['kills',S.stats.kills-k0,'hp',S.hp|0,'mag',S.mags.pistol,bd=0].slice(0,6)`],
+ ['bar', `S.gun='bar';S.hp=100;const z=g.play.spawn('walker',{u:U.u,s:U.s+2.4,y:1.1,alert:20});U.yaw=0;U.pitch=-.05;await w(600);const h=z.hp;for(let i=0;i<4;i++){U.touch.fire=true;await w(80);U.touch.fire=false;await w(520)}return [h,'->',z.hp,!!z.dead]`],
+ ['door', go(1, 52, 23) + `S.carts.forEach(c=>{c.open=[0,0];c.hp=20});U.f=2;U.x=0;U.z=4;U.y=1.2;U.yaw=3.1;U.pitch=0;S.hp=100;g.play.Z.length=0;const c=g.train.cars[2];await w(300);for(let i=0;i<3;i++)g.play.spawn('walker',{u:-4+i*.4,s:c.s-6.3+i,y:1.1,alert:60});await w(9000);return [S.carts[1].hp,S.carts[1].open,g.play.Z.map(z=>z.f+':'+z.y.toFixed(1)),S.hp|0]`],
+ ['roof', `g.play.Z.length=0;S.hp=100;S.s=8800;S.spd=0;U.f=4;U.roof=true;U.y=4.13;U.z=-6;U.x=0;U.yaw=0;for(let i=0;i<3;i++)g.play.spawn('climber',{f:3,x:0,z:-4+i*4,y:4.13,alert:60});await w(900);return g.play.Z.map(z=>[z.f,z.z.toFixed(1)])`],
+ ['gun', `U.roof=false;U.f=4;U.car=4;S.hp=100;S.items.ammo=200;g.play.sit('gun');for(let i=0;i<9;i++)g.play.spawn(i%3?'walker':'runner',{u:-22-i,s:S.s-60+i*3,alert:60});U.yaw=1.2;U.pitch=-.12;await w(500);U.touch.fire=true;await w(700);const r=[S.items.ammo,$('#gun').textContent];return r`],
+ ['gun2', `U.touch.fire=false;g.play.stand();await w(200);return [U.f,U.seat,U.z]`],
+];

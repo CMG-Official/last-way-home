@@ -1,0 +1,7 @@
+node_modules/
+site/
+*.zip
+__pycache__/
+.DS_Store
+.vercel/
+.env*

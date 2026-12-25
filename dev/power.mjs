@@ -1,0 +1,17 @@
+export default [
+ ['begin', `g.start(0,'Asha','farm');await w(400);return 1`, 1],
+ ['wap', `S.money=9000;S.s=10500;S.haz=[];T.setEngine('wap7');g.train.sync(S);g.play.sit('drive');await tap('KeyR');await tap('KeyT');await w(300);key('KeyW',1);await w(1700);key('KeyW',0);for(let i=0;i<900;i++){T.step(.05);S.on=null;S.nextOn=99}await w(700);return [S.engine,S.running,S.pans,S.spd*3.6|0,$('#drive').textContent.slice(0,120),T.P.make|0,T.P.need|0]`],
+ ['auto', `await tap('KeyX');for(let i=0;i<500;i++){T.step(.05);S.on=null;S.nextOn=99}await w(400);return [S.auto,S.spd*3.6|0,T.P.trac|0,$('#state').textContent]`],
+ ['swap', `S.auto=false;S.spd=0;S.thr=0;g.play.stand();U.f=1;U.x=0;U.z=-4;await w(200);U.f=3;U.x=.3;U.z=-3.6;U.yaw=-1.2;U.pitch=-.1;await w(500);const a=$('#prompt').textContent;await tap('KeyE');await w(400);return [a,g.G.mode]`],
+ ['off', `document.querySelectorAll('.it button')[0].click();await w(200);return [S.sw.radar,document.querySelectorAll('.it button')[0].textContent]`],
+ ['bag', `await tap('KeyE');await w(200);S.crew.push({name:'Oren',role:'cook',look:2,bite:0});S.said=2;await tap('Tab');await w(300);return g.G.mode`],
+ ['cook', `await tap('Tab');await w(200);S.hunger=40;S.sw.radar=true;U.f=1;U.x=.3;U.z=-3.2;U.yaw=-1.57;U.pitch=-.5;await w(400);const a=$('#prompt').textContent;await hold('KeyE',2100);return [a,S.hunger|0,S.items.food]`],
+ ['farm', `U.f=4;U.x=.05;U.z=6;U.yaw=0;U.pitch=-.05;await w(500);return S.carts[3].type`],
+ ['trade', `S.s=g.STATIONS[3].s+52;S.clock=34;await w(1500);U.f=-1;U.y=1.1;U.s=g.STATIONS[3].s+24;U.u=-5.4;U.yaw=.75;U.pitch=0;await w(900);const a=$('#prompt').textContent;await tap('KeyE');await w(300);return [a,g.G.mode]`],
+ ['job', `const b=[...document.querySelectorAll('#panel button')].filter(b=>b.textContent==='Take');const n=b.length;b[0]?.click();await w(200);return [n,S.jobs.length]`],
+ ['yard', `await tap('KeyE');U.s=g.STATIONS[3].s-24;U.yaw=2.4;await w(500);const a=$('#prompt').textContent;await tap('KeyE');await w(300);return [a,g.G.mode]`],
+ ['addcart', `const n=S.carts.length;[...document.querySelectorAll('#panel button')].filter(b=>/Buy 400/.test(b.textContent))[0].click();await w(300);await tap('KeyE');await w(500);return [n,'->',S.carts.length,g.train.cars.length,g.G.mode]`],
+ ['uncouple', `const n=S.carts.length;U.f=n-1;U.x=0;U.z=8.0;U.y=1.2;U.yaw=2.8;U.pitch=-.2;await w(400);const a=$('#prompt').textContent;await hold('KeyE',2900);await w(300);return [a,n,'->',S.carts.length]`],
+ ['sleep', `S.clock=24+22;U.f=1;U.x=0;U.z=3.6;U.yaw=1.4;U.pitch=-.5;await w(500);const a=$('#prompt').textContent;await hold('KeyE',1500);await w(600);return [a,S.clock,g.store.get('save0').day]`],
+ ['die', `S.hp=1;T.harm(5,'zed');await w(5200);return [g.G.mode,$('#end h2').textContent]`], ['reload', `click('#end .big');await w(900);return [g.G.mode,g.S.clock.toFixed(1),g.S.hp|0,g.S.jobs.length,g.S.engine]`],
+ ['load', 'RELOAD'], ['cont', `const a=$('#cont').textContent;click('#cont');await w(900);return [a,g.G.mode,g.S.engine,g.S.carts.length,g.S.money|0]`]];
