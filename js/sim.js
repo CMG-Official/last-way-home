@@ -1,6 +1,7 @@
 // All rules that need no graphics: motors, power, fuel, time, hunger, trade, jobs, crew, what hits the train, saving.
 import { clamp, damp, HOUR, TOTAL, LANE, CAR, ENGINES, CARTS, GEN_KW, LOADS, PRICES, REGIONS, regionAt, smooth, rng } from './config.js';
 import { track, STATIONS, WIRES, POINTS, PLEN, nextPoints, hazards, wireAt, tunnelAt } from './route.js';
+import { createDispatch } from './dispatch.js';
 const EK = 20 / 3600;                                                  // seconds of play to kWh, sped up like the clock
 export const UPGRADES = [{ id: 'plough', name: 'Snow plough', cost: 350, note: 'Halves the damage from things on the line' }, { id: 'doors', name: 'Steel doors', cost: 300, note: 'Doors hold out twice as long' }, { id: 'tank', name: 'Bigger fuel tank', cost: 300, note: 'Half as much fuel again' }, { id: 'radar', name: 'Long radar', cost: 280, note: 'Sees twice as far and is never wrong' }, { id: 'quiet', name: 'Silencer', cost: 320, note: 'The train draws fewer of the dead' }];
 export const cart = type => ({ type, on: true, hp: 100, open: [0, 0] });
@@ -9,20 +10,21 @@ export function newGame(name = 'Driver', fifth = 'turret', seed = Math.random() 
 }
 export function createSim(S, emit = () => {}, rnd = Math.random) {
   const T = { S, P: { house: 0, make: 0, trac: 0, need: 0, wire: null, live: false, short: false, cap: 240, top: 0 }, speedup: 1 }, P = T.P;
-  // small lasting effects set by the controls in the coaches. *: multiplied, +: added
-  T.base = () => ({ hunger: 1, heal: 0, fuel: 1, genfuel: 1, pull: 1, drag: 1, load: 0, feed: 1, repair: 0, grow: 1, door: 1, radar: 1, brake: 1, cool: 0, warm: 0, noise: 1, spawn: 1, pay: 1, tire: 1 }); T.mod = T.base(); const M = () => T.mod;
   const E = () => ENGINES[S.engine], has = t => S.carts.some(c => c.type === t), crew = r => S.crew.some(c => c.role === r && !c.gone);
   T.E = E; T.has = has; T.crew = crew; T.len = () => (S.carts.length + 1) * CAR.P; T.mass = () => E().mass + S.carts.reduce((a, c) => a + CARTS[c.type].mass, 0) + S.jobs.reduce((a, j) => a + j.n * 5, 0); T.tank = () => E().tank * (S.up.tank ? 1.5 : 1); T.cap = () => 240 + 480 * S.carts.filter(c => c.type === 'battery').length;
   T.hour = () => S.clock % 24; T.day = () => 1 + (S.clock / 24 | 0); T.night = () => { const h = T.hour(); return h > 12 ? smooth(18.6, 20.2, h) : 1 - smooth(4.6, 6.2, h); }; T.dark = () => T.night() > .55; T.region = () => regionAt(S.s);
   // sideways place of the train at a point of the line, following the points it was sent through
   T.uAt = s => { let l = S.trans.length ? S.trans[0].from : S.lane, u = l * LANE; for (const t of S.trans) u += (t.to - t.from) * LANE * smooth(0, 1, (s - t.a) / PLEN); return u; };
   T.station = (r = 80) => STATIONS.find(t => Math.abs(S.s - T.len() / 2 - t.s) < r + 40) || null; T.stopped = () => S.spd < .15;
+  T.dispatch = createDispatch(S, T, emit);
+  // Coach controls modify a fresh copy of the train's lasting dispatch bonuses.
+  T.base = () => T.dispatch.modifiers({ hunger: 1, heal: 0, fuel: 1, genfuel: 1, pull: 1, drag: 1, load: 0, feed: 1, repair: 0, grow: 1, door: 1, radar: 1, brake: 1, cool: 0, warm: 0, noise: 1, spawn: 1, pay: 1, tire: 1 }); T.mod = T.base(); const M = () => T.mod;
   T.can = { start() { const e = E(); if (e.kind !== 'diesel') return 1; if (S.running) return 0; return S.gen && S.fuel > 1 ? 1 : 0; } };
   T.startEngine = () => { const e = E(); if (S.running) { S.running = false; S.thr = 0; emit('engineoff'); return true; } if (e.kind === 'diesel' && !(S.gen && S.fuel > 1)) { emit('nostart'); return false; } S.running = true; emit('engineon'); return true; };
   T.toggleGen = () => { if (!S.gen && S.fuel < 1) { emit('nofuel'); return; } S.gen = !S.gen; emit(S.gen ? 'genon' : 'genoff'); };
 
   function power(dt) {
-    const e = E(), sw = S.sw, auto = S.auto ? 2 : 1; let house = (sw.radar ? (S.spd > 1 ? LOADS.radar : 12) : 0) + (sw.lights && T.night() > .3 ? LOADS.lights : 0) + (sw.climate ? LOADS.climate : 0); for (const c of S.carts) if (c.on) house += CARTS[c.type].load; house += M().load; P.want = house;
+    const e = E(), sw = S.sw, auto = S.auto ? 2 : 1; let house = (sw.radar ? (S.spd > 1 ? LOADS.radar : 12) : 0) + (sw.lights && T.night() > .3 ? LOADS.lights : 0) + (sw.climate ? LOADS.climate : 0); for (const c of S.carts) if (c.on) house += CARTS[c.type].load; house += M().load + T.dispatch.load(); P.want = house;
     const w = wireAt(S.s); P.wire = w; const wl = w ? S.wires[w.i] : 0; P.live = !!w && wl > 0; const feed = e.pans && S.pans && P.live ? e.feed * M().feed : 0; let make = 0;
     if (e.kind === 'diesel' && S.running) make += e.alt; if (e.kind === 'nuclear' && S.running) make += e.alt;
     const cap = P.cap = T.cap(), store = S.battery > .05 ? Math.min(420, S.battery * 40) : 0, gen = S.gen ? GEN_KW : 0;
@@ -52,7 +54,7 @@ export function createSim(S, emit = () => {}, rnd = Math.random) {
     const e = limit - S.spd; S.thr = clamp(e * .35); S.brake = e < -.4 ? clamp(-e * .5) : 0;
   }
   // ---- things on the line
-  const hurt = (d, why) => { if (S.up.plough && why !== 'train') d *= .5; S.ehp -= d; S.stats.crashes++; emit('crash', { d, why }); };
+  const hurt = (d, why) => { if (S.up.plough && why !== 'train') d *= .5; if (T.dispatch.has('buffers')) d *= .85; S.ehp -= d; S.stats.crashes++; emit('crash', { d, why }); };
   function contacts() {
     const u = T.uAt(S.s), v = S.spd; for (let i = S.haz.length - 1; i >= 0; i--) { const h = S.haz[i]; if (h.s > S.s + 1.5) continue; if (h.s < S.s - 40) { if (h.s < S.s - 900) S.haz.splice(i, 1); continue; } if (h.s < S.s - 6 || Math.abs(h.lane * LANE - u) > 2.6) continue;
       if (h.type === 'horde') { if (v < 5) continue; S.haz.splice(i, 1); S.stats.kills += h.n; S.spd *= .86; hurt(1.5 + h.n * .22 * v / 18, 'horde'); emit('ram', { h }); }
@@ -71,17 +73,23 @@ export function createSim(S, emit = () => {}, rnd = Math.random) {
   T.live = dt => {                                                       // body, clock, carts, crew
     const h0 = S.clock; S.clock += dt / HOUR; const n0 = T.night0, n = T.dark(); if (n0 !== undefined && n !== n0) emit(n ? 'nightfall' : 'dawn'); T.night0 = n; if ((h0 / 24 | 0) !== (S.clock / 24 | 0)) { if (has('clinic')) S.items.med++; }
     S.hunger = Math.max(0, S.hunger - dt * 100 / 1300 * (crew('cook') ? .6 : 1) * M().hunger); if (M().heal && S.hp < 100) S.hp = clamp(S.hp + M().heal * dt, 0, 100); if (M().repair && S.ehp < 100) S.ehp = Math.min(100, S.ehp + M().repair * dt); if (S.hunger <= 0) T.harm(.45 * dt, 'hunger'); else if (S.hunger > 45 && S.hp < 100) S.hp = Math.min(100, S.hp + .22 * dt);
-    const temp = REGIONS[T.region()].temp, safe = T.aboard === false ? !!T.near : S.sw.climate && !P.short || M().warm > 0; S.exp = clamp(S.exp + (temp && !safe ? -100 / 190 : 100 / 25) * dt, 0, 100); if (S.exp <= 0) T.harm(.9 * dt, temp > 0 ? 'heat' : 'cold');
+    const temp = REGIONS[T.region()].temp, safe = T.aboard === false ? !!T.near : S.sw.climate && !P.short || M().warm > 0; S.exp = clamp(S.exp + (temp && !safe ? -100 / 190 * (T.dispatch.has('insulation') ? .65 : 1) : 100 / 25) * dt, 0, 100); if (S.exp <= 0) T.harm(.9 * dt, temp > 0 ? 'heat' : 'cold');
     for (const c of S.carts) { if (c.type === 'farm' && c.on && !P.short && (S.grow += dt / 95 * M().grow) >= 1) { S.grow = 0; S.items.food++; emit('grown'); } } if (crew('mechanic')) { if (S.ehp < 100) S.ehp = Math.min(100, S.ehp + dt * .035); for (const c of S.carts) if (c.hp < 100) c.hp = Math.min(100, c.hp + dt * .25); }
     for (const c of S.crew) if (c.bite && !c.gone && (c.bite -= dt) <= 0) { c.gone = true; c.bite = 0; emit('turned', { c }); }
     for (const j of S.jobs) if (!j.late && S.clock > j.due) { j.late = true; emit('late', { j }); }
   };
   T.harm = (d, why) => { if (S.over || S.won || S.god) return; S.hp -= d; T.lastHarm = why; if (S.hp <= 0) { S.hp = 0; S.over = true; emit('dead', { why }); } };
-  T.step = dt => { if (S.over) return; if (S.free) { S.fuel = T.tank(); S.battery = T.cap(); S.cool = 100; S.hunger = 100; S.exp = 100; const w = wireAt(S.s); if (w) S.wires[w.i] = Math.max(S.wires[w.i], 500); } if (S.god) S.ehp = Math.max(S.ehp, 60); T.move(dt); T.live(dt); };
+  T.step = dt => {
+    if (S.over) return;
+    const s0 = S.s, manual = T.driving && !S.auto;
+    if (S.free) { S.fuel = T.tank(); S.battery = T.cap(); S.cool = 100; S.hunger = 100; S.exp = 100; const w = wireAt(S.s); if (w) S.wires[w.i] = Math.max(S.wires[w.i], 500); }
+    if (S.god) S.ehp = Math.max(S.ehp, 60);
+    T.move(dt); T.live(dt); T.dispatch.step(s0, manual);
+  };
   // ---- things you do
   T.eat = cooked => { if (S.items.food < 1 || S.hunger > 97) return false; S.items.food--; S.hunger = Math.min(100, S.hunger + (cooked ? 55 : 32)); if (cooked) S.hp = Math.min(100, S.hp + 14); emit('ate'); return true; };
   T.heal = () => { if (S.items.med < 1 || S.hp > 98) return false; S.items.med--; S.hp = Math.min(100, S.hp + 60); emit('healed'); return true; };
-  T.repair = () => { const c = has('workshop') ? 2 : 4; if (S.items.scrap < c || S.ehp >= 100) return false; S.items.scrap -= c; S.ehp = Math.min(100, S.ehp + 12); emit('fixed'); return true; }; T.fixDoor = c => { const k = has('workshop') ? 1 : 2; if (S.items.scrap < k) return false; S.items.scrap -= k; c.hp = 100; c.open = [0, 0]; emit('fixed'); return true; };
+  T.repair = () => { const c = has('workshop') ? 2 : 4; if (S.items.scrap < c || S.ehp >= 100) return false; S.items.scrap -= c; S.ehp = Math.min(100, S.ehp + (T.dispatch.has('patch') ? 18 : 12)); emit('fixed'); return true; }; T.fixDoor = c => { const k = has('workshop') ? 1 : 2; if (S.items.scrap < k) return false; S.items.scrap -= k; c.hp = 100; c.open = [0, 0]; emit('fixed'); return true; };
   T.addFuel = l => { const f = Math.min(l, T.tank() - S.fuel); S.fuel += f; return f; };
   T.buy = (id, n = 1) => { const c = Math.ceil(PRICES[id] * n * T.dear()); if (S.money < c) return false; if (id === 'fuel') { if (S.fuel > T.tank() - 5) return false; T.addFuel(n); } else S.items[id] += n; S.money -= c; emit('trade'); return true; }; T.dear = () => 1 + T.region() * .07; T.sell = (id, n = 1) => { if (S.items[id] < n) return false; S.items[id] -= n; S.money += Math.floor(PRICES[id] * n * .5); emit('trade'); return true; };
   T.worth = () => ENGINES[S.engine].price * .6 | 0; T.setEngine = id => { const c = ENGINES[id].price - T.worth(); if (S.money < c || id === S.engine) return false; S.money -= c; S.engine = id; S.running = false; S.pans = false; S.thr = 0; S.auto = false; S.ehp = 100; S.cool = 100; S.fuel = Math.min(S.fuel, T.tank()); emit('engine'); return true; };
