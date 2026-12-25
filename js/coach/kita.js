@@ -1,5 +1,6 @@
 // Shared joinery for the living, delivery, generator and turret coaches: bevelled boxes, turned shapes, paper and stains, small movers, daily finds.
 import { THREE, Parts, canvas, tex, roomLit, matte } from '../kit.js';
+import { carriage } from './carriage.js';
 import { rng, damp } from '../config.js';
 const V = (...a) => new THREE.Vector3(...a), DIR = { x: [1, 0, 0], '-x': [-1, 0, 0], y: [0, 1, 0], '-y': [0, -1, 0], z: [0, 0, 1], '-z': [0, 0, -1] };
 export const FONT = '"Sofia Sans Condensed","Arial Narrow",Arial';
@@ -17,14 +18,14 @@ export function bevel(w, h, d, c, tile = 1.1, ou = 0, ov = 0) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); return g;
 }
 // years of use take the edge off every colour
-const hs = {}, cm = new THREE.Color(); export const mute = (c, r = .5) => { cm.set(c).getHSL(hs, THREE.SRGBColorSpace); return cm.setHSL(hs.h + (r - .5) * .012, hs.s * (hs.s > .25 ? .66 : .85), hs.l * (.93 + r * .09), THREE.SRGBColorSpace).clone(); };
+const hs = {}, cm = new THREE.Color(); export const mute = (c, r = .5) => { cm.set(c).getHSL(hs, THREE.SRGBColorSpace); return cm.setHSL(hs.h + (r - .5) * .012, hs.s * .88, hs.l * (.96 + r * .08), THREE.SRGBColorSpace).clone(); };
 export function bits(K) {
   const R = rng(K.type.length * 131 + 7), ups = [], quads = [], pics = new Map(), B = { R, K };
   // everything this coach adds passes here: muted colours, a mottled surface instead of a plain one, and loose things never quite straight
   const I = K.I, add0 = I.add, put0 = K.put, item0 = K.item; I.add = function (k, geo, c, p, rot, sc, o = {}) { if (k === 'flat') { k = 'cloth'; if (!o.keepUV) o = { ...o, tile: .5 }; } return add0.call(this, k, geo, /glow|glass/.test(k) ? c : mute(c, R()), p, rot, sc, o); };
   K.put = function (k, b, l, s, c, g) { return put0.call(this, k, b, l, s, mute(c, R()), g); };
   K.item = function (id, name, sh, p, n, sv, o = {}) { if (n === 'y') { const u = DIR[o.up] || o.up || [0, 0, -1], a = (R() - .5) * .22; o = { ...o, up: [u[0] * Math.cos(a) - u[2] * Math.sin(a), 0, u[0] * Math.sin(a) + u[2] * Math.cos(a)] }; } return item0.call(this, id, name, sh, p, n, sv, o); };
-  const ctl0 = K.control, op0 = K.opener; K.control = function (kind, id, name, p, n, o = {}) { return ctl0.call(this, kind, id, name, p, n, /tap|lever|wheel|pull/.test(kind) ? { base: '#8f9593', ...o } : o); }; K.opener = function (kind, id, name, p, n, w, h, o = {}) { return op0.call(this, kind, id, name, p, n, w, h, { grip: '#85877f', ...o }); };
+  const ctl0 = K.control, op0 = K.opener; K.control = function (kind, id, name, p, n, o = {}) { return ctl0.call(this, kind, id, name, p, n, /tap|lever|wheel|pull/.test(kind) ? { base: '#cfac6b', ...o } : o); }; K.opener = function (kind, id, name, p, n, w, h, o = {}) { return op0.call(this, kind, id, name, p, n, w, h, { grip: '#e3ae5b', ...o }); };
   // darker toward the floor, and no two pieces quite the same shade
   const shade = (mat, ao = .16, j = .05) => { const L = K.I.by[mat === 'flat' ? 'cloth' : mat], g = L[L.length - 1], p = g.attributes.position, c = g.attributes.color, f = 1 - j / 2 + R() * j; for (let i = 0; i < p.count; i++) { const k = f * (1 - ao * Math.max(0, Math.min(1, (2.3 - p.getY(i)) / 1.1))); c.setXYZ(i, c.getX(i) * k, c.getY(i) * k, c.getZ(i) * k); } };
   B.box = (mat, col, p, s, { c = .006, rot, ao, tile = 1.1, k = 1, j } = {}) => { K.add(mat, bevel(s[0], s[1], s[2], c, tile, R(), R()), col, p, rot, 1, { keepUV: true, k }); shade(mat, ao, j); return B; };
@@ -95,6 +96,7 @@ export function bits(K) {
   B.find = (x, k, item, n, text, other) => { if (B.once(x, k)) B.give(x, item, n, text); else if (other) x.toast(other); };
   // last call in build: the sheet of pictures, and everything that has to run while you are near
   B.done = () => {
+    carriage(B);
     delete K.put; delete K.item; delete K.control; delete K.opener; delete I.add; ups.push(() => { if (B.steel) return; B.steel = 1; for (const m of K.out.inn.children) if (m.name === 'metal') { Object.assign(m.material, { metalness: .72, roughness: .33 }); m.material.userData.e = .8; } K.mat.envMapIntensity = .45; });
     let sheet = null; if (quads.length) {
       const W = 2048, L = [...pics.values()].sort((a, b) => b.h - a.h); let x = 0, y = 0, row = 0; for (const c of L) { if (x + c.w + 4 > W) { x = 0; y += row + 4; row = 0; } c.x = x + 2; c.y = y + 2; x += c.w + 4; row = Math.max(row, c.h); } const H = Math.min(2048, 2 ** Math.ceil(Math.log2(y + row + 4))), [cv, g] = canvas(W, H); B.sheetSize = [W, y + row + 4];
