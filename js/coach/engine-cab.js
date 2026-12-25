@@ -1,9 +1,10 @@
 // The driver's cab: desk, instrument face, side consoles, overhead panel and the cabinet behind the seat.
 // The driver's eye is at (0, 2.86, -6.15), so everything a seated driver needs is within 1.75 m of that point.
-import { THREE, Parts, canvas, tex, matte } from '../kit.js';
+import { THREE, canvas, tex, matte } from '../kit.js';
 import { clamp, damp, REGIONS, CARTS, LOADS } from '../config.js';
-import { STATIONS, nextPoints, wireAt } from '../route.js';
+import { STATIONS, nextPoints } from '../route.js';
 import { F, KIND, panel, profile, mover, once, due, lane, manual } from './engine-parts.js';
+import { instruments, quadrant, repeater } from './cab-console.js';
 const say = (x, L, who, k) => { const i = x.store[k] = ((x.store[k] ?? -1) + 1) % L.length; x.say(L[i], who); };
 const next = x => STATIONS.find(t => t.s > x.S.s + 30), km = (x, t) => ((t.s - x.S.s) / 1000).toFixed(1);
 const PA = ['This is your driver. We are on time, because nobody else is.', 'Please keep your arms inside the coach. Someone out there wants them.', 'The dining car is a tin of beans. Service begins when you find a spoon.', 'If you see something, say something. Quietly.', 'Next stop, somewhere with fewer of them.'];
@@ -13,21 +14,32 @@ const report = x => { const t = next(x); if (!t) return 'Nothing ahead of you bu
 export const doorsOpen = x => (x.S.eopen || []).some(q => q === 1) || x.S.carts.some(c => c.open.some(q => q === 1));
 
 export function buildCab(K, C, e) {
-  const type = K.type, kind = KIND[type], el = kind === 'electric', M = 'paint', dark = '#1b1e1f', lab = C.plate ? '#cfc9b4' : C.label, ink = C.label, L = (name, q = {}) => ({ label: name, labelColor: ink, plate: C.plate, labelSize: .0155, ...q }), D = C.dial, old = type === 'd1', sleek = type === 'speed';
-  const SW = (P, id, name, l, u, v, q = {}) => P.ctl(q.states ? 'knob' : C.sw, id, name, u, v, L(l, { size: q.states ? .056 : C.sw === 'square' ? .052 : .047, color: q.states ? C.knob : C.sw === 'toggle' ? '#c4c6c2' : C.cap, base: q.states ? undefined : C.base, glow: C.sw === 'square' ? '#0b2433' : null, ...q })), PB = (P, id, name, l, u, v, on, q = {}) => P.ctl(C.pb, id, name, u, v, L(l, { momentary: 1, size: .05, color: C.cap, on, ...q }));
+  const type = K.type, kind = KIND[type], el = kind === 'electric', M = 'paint', dark = '#0c181d', lab = '#fff1cc', ink = C.label, L = (name, q = {}) => ({ label: name, labelColor: ink, plate: C.plate, labelSize: .017, ...q }), old = type === 'd1', sleek = type === 'speed';
+  const glass = instruments(K, C);
+  const switchOn = (P, style, id, name, l, u, v, q) => {
+    const lit = P === dn || (P.overhead && v >= 0);
+    if (lit) glass.legend(P, u, v, q.w, l, style, P.overhead);
+    return P.ctl(style, id, name, u, v, lit ? q : L(l, q));
+  };
+  const SW = (P, id, name, l, u, v, q = {}) => switchOn(P, q.states ? 'knob' : C.sw, id, name, l, u, v, { size: q.states ? .056 : C.sw === 'square' ? .052 : .047, color: q.states ? C.knob : C.sw === 'toggle' ? '#f8dab1' : C.cap, base: q.states ? undefined : C.base, glow: C.sw === 'square' ? '#0b4b44' : null, ...q });
+  const PB = (P, id, name, l, u, v, on, q = {}) => switchOn(P, C.pb, id, name, l, u, v, { momentary: 1, size: .05, color: C.cap, on, ...q });
 
   // ---- desk: one long shape, then its plates
   profile(K, M, C.body, [[-7.1, 1.98], [-7.04, 2.06], [-7.04, 2.115], [-7.42, 2.205], [-7.72, 2.47], [-8.38, 2.3], [-8.38, 1.98]], -1.03, 1.03); for (const d of [-1, 1]) { K.box(M, C.body, [d * 1.02, 1.6, -7.72], [.78, .8, 1.24], .03); K.box(M, C.desk, [d * 1.22, 2.03, -7.76], [.4, .07, 1.3], .02); }
   K.box('flat', '#1d1f1f', [0, 1.6, -7.98], [1.3, .8, .06], 0); K.box('metal', '#5a5e5c', [0, 1.34, -7.62], [1.2, .04, .3], .01, [.35, 0, 0]); for (let i = 0; i < 5; i++) K.box('rubber', '#1a1a1a', [0, 1.375, -7.52 - i * .05], [1.14, .012, .02], 0, [.35, 0, 0]); K.solid(-1.42, 1.42, F, -7.08, 1.1);
-  K.box(old ? 'wood' : 'rubber', old ? '#7a5230' : '#202324', [0, 2.075, -7.035], [2.06, .06, .05], .02);                       // the edge your wrists rest on
+  K.box('metal', C.trim, [0, 2.097, -7.034], [2.08, .062, .04], 0);
+  for (const x of [-.768, 0, .768]) K.box('leather', C.seat, [x, 2.078, -7.018], [x ? .496 : 1.018, .079, .075], .022);
   const dn = panel(K, [0, 2.1625, -7.232], [0, .974, .23], [0, .23, -.974]), face = panel(K, [0, 2.338, -7.572], [0, .746, .666], [0, .666, -.746]);
   dn.plate(M, C.desk, 0, 0, 2.04, .36, .008, false); for (const [u, w] of [[-.76, .46], [0, .98], [.76, .46]]) dn.plate(sleek ? 'rubber' : 'metal', C.face, u, 0, w, .335, .016);
   face.plate(M, C.desk, 0, 0, 2.04, .385, .01, false); for (const [u, w] of [[-.77, .48], [-.15, .7], [.375, .335], [.795, .43]]) face.plate('metal', C.face, u, 0, w, .37, .02); K.box('rubber', '#1c1e1e', [0, 2.478, -7.735], [2.06, .016, .03], .006);
   const w = .017, wf = .021;
   // levers. The brakes stop the train whether you sit or stand; engine.js applies them
-  const lev = (id, name, l, u, q) => dn.ctl('lever', id, name, u, .02, L(l, { size: .135, w, color: C.lev, base: old ? '#cfa65a' : '#ffffff', wrap: false, note: () => 'Scroll to move it back', ...q })), off = '#8c2219';
-  lev('tbrake', 'Train brake', 'Train', -.92, { states: ['Released', 'Light', 'Half', 'Full', 'Hard'], color: '#6e261d', on: (x, v) => { if (v) manual(x); x.sound('hiss', .3 + v * .15); } });
-  lev('lbrake', 'Engine brake', 'Engine', -.79, { states: ['Released', 'Light', 'Half', 'Full'], color: '#8a7038', on: (x, v) => { if (v) manual(x); x.sound('hiss', .3); } });
+  const lev = (id, name, l, u, q) => {
+    const control = dn.ctl('lever', id, name, u, .02, L(l, { size: .135, w, color: C.lev, base: '#88a5aa', wrap: false, note: () => 'Scroll to move it back', ...q }));
+    quadrant(K, dn, control, u, control.color);
+  };
+  lev('tbrake', 'Train brake', 'Train', -.92, { states: ['Released', 'Light', 'Half', 'Full', 'Hard'], color: '#ef3821', on: (x, v) => { if (v) manual(x); x.sound('hiss', .3 + v * .15); } });
+  lev('lbrake', 'Engine brake', 'Engine', -.79, { states: ['Released', 'Light', 'Half', 'Full'], color: '#f2aa42', on: (x, v) => { if (v) manual(x); x.sound('hiss', .3); } });
   lev('dyn', el ? 'Motor brake, charges the battery' : 'Motor brake', 'Motor', -.66, { states: 5, color: '#2a2c2c', on: (x, v) => { if (v) { manual(x); x.S.thr = 0; } x.sound('whir'); } });
   lev('dirn', 'Direction', 'Direction', .62, { states: ['Neutral', 'Forward'], def: 1, color: '#b4b0a4', on: (x, v) => { if (!v) { manual(x); x.S.thr = 0; } x.sound('thunk'); } });
   lev('thr', 'Throttle', 'Throttle', .78, { size: .165, states: ['Idle', 'Notch 1', 'Notch 2', 'Notch 3', 'Notch 4', 'Notch 5', 'Notch 6', 'Notch 7', 'Notch 8'], on: (x, v) => { manual(x); x.store.hold = 0; x.S.thr = v / 8; if (v && !x.S.running) x.toast('The engine is off', true); } });
@@ -40,22 +52,36 @@ export function buildCab(K, C, e) {
   row(-.055, [S1('lane', 'Track', 'Track L / R', { states: 2, on: (x, v) => { x.S.want = v; x.sound('click'); }, text: (x, v) => v === lane(x.S) ? `Staying on the ${v ? 'right' : 'left'} track` : `${v ? 'Right' : 'Left'} track in ${Math.max(0, (nextPoints(x.S.s) - x.S.s) / 10 | 0) * 10} m` }), B('up', 'More power', 'Power +', x => { manual(x); x.store.hold = 0; x.S.thr = clamp(x.S.thr + .125); }, { color: '#46604a' }), B('down', 'Less power', 'Power -', x => { manual(x); x.store.hold = 0; x.S.thr = clamp(x.S.thr - .125); }), B('coast', 'Coast: power off, brakes off', 'Coast', x => { manual(x); x.store.hold = 0; x.S.thr = 0; for (const k of ['tbrake', 'lbrake', 'dyn', 'emerg']) x.store[k] = 0; x.sound('hiss', .4); }),
     S1('auto', 'Autopilot', 'Autopilot', { states: 2, on: (x, v) => { x.S.auto = !!v; if (!v) x.S.brake = 0; x.toast(v ? 'Autopilot on' : 'Autopilot off'); }, note: () => 'Motors use twice the power' }), B('dl', 'Left door of the engine', 'Door L', x => e.door(x, 0)), B('dr', 'Right door of the engine', 'Door R', x => e.door(x, 1)), B('shut', 'Shut every door on the train', 'Shut all', x => { let n = 0; for (const o of [x.S.eopen, ...x.S.carts.map(q => q.open)]) for (const k of [0, 1]) if (o?.[k] === 1) { o[k] = 0; n++; } x.toast(n ? `${n} door${n > 1 ? 's' : ''} shut` : 'Every door was shut already'); if (n) x.sound('doorshut'); }), B('lampt', 'Test the warning lamps', 'Lamp test', x => { e.test = 1.6; x.sound('beep'); })]);
   // ---- instrument face: gauges, the two screens, warning lamps, key
-  K.lamp([0, 2.62, -7.1], C.glow, .16, 1.5, x => x.power ? (.35 + .9 * x.night) * [0, 1, 1, 1, 1][x.v('dashc') ?? 1] : 0); const dashL = e.dash = K.lamps[K.lamps.length - 1];
+  const dialColors = [C.glow, C.glow, '#e8f0ff', '#58ff8a', '#ff4a30'];
+  K.lamp([-.47, 2.59, -7.12], C.glow, .32, 1.7, x => {
+    const mode = x.v('dashc'); e.dash.c.set(dialColors[mode]);
+    return x.power && mode ? .7 + .8 * x.night : 0;
+  });
+  const dashL = e.dash = K.lamps[K.lamps.length - 1];
   const gz = [['km/h', x => x.S.spd * 3.6 / (sleek ? 200 : 140)], [el ? 'Amps' : 'Load', x => x.T.P.trac / x.T.E().kw], ['Main air', x => e.air], ['Brake pipe', x => e.air * (1 - clamp(x.S.brake) * .7)], [el ? 'Wire kV' : kind === 'nuclear' ? 'Core' : 'Rev', x => el ? (x.S.pans && x.T.P.live ? .74 + .02 * Math.sin(x.time * 3) : 0) : kind === 'nuclear' ? (x.S.running ? .35 + .5 * x.S.thr : .08) : x.S.running ? .22 + .6 * x.S.thr + .01 * Math.sin(x.time * 9) : 0], ['Heat', x => e.temp]];
-  if (!sleek) gz.forEach(([n, f], i) => { const u = -.925 + (i % 3) * .155, v = i < 3 ? .092 : -.088; face.gauge(n, u, v, D, f, wf); if (old) face.geo('metal', new THREE.TorusGeometry(D * 1.08, .007, 6, 24), '#8c7546', u, v, wf + .008); });
+  if (!sleek) gz.forEach(([n, f], i) => glass.dial(face, i, n, f, wf));
   else face.screen('sys', -.77, 0, .44, .33, (g, W, H, x) => { const S = x.S, P = x.T.P; g.fillStyle = '#071018'; g.fillRect(0, 0, W, H); g.font = '700 17px "Sofia Sans",Arial'; const bar = (y, n, k, t, bad) => { g.fillStyle = '#7f98a8'; g.textAlign = 'left'; g.fillText(n, 10, y); g.fillStyle = bad ? '#ff6a4c' : '#d8f0ff'; g.textAlign = 'right'; g.fillText(t, W - 10, y); g.fillStyle = '#12222c'; g.fillRect(10, y + 6, W - 20, 6); g.fillStyle = bad ? '#ff6a4c' : '#48b8f0'; g.fillRect(10, y + 6, (W - 20) * clamp(k), 6); }; bar(24, 'Wire', P.live && S.pans ? P.need / x.T.E().feed : 0, S.pans ? P.live ? `${P.make | 0} kW` : 'None' : 'Pans down', !P.live); bar(56, 'Motors', P.trac / x.T.E().kw, `${P.trac | 0} kW`); bar(88, 'Coaches', P.want / 500, `${P.want | 0} kW`); bar(120, 'Brake air', e.air, `${(e.air * 10).toFixed(1)} bar`, e.air < .6); bar(152, 'Heat', e.temp, `${20 + e.temp * 90 | 0} C`, e.temp > .85); }, { w: wf, res: 512, fps: 4 });
   // the two desk screens keep their canvas size, ui.js draws on them in pixels
-  face.screen('dash', -.15, 0, .64, .32, null, { w: wf, res: 575, casing: C.knob }); face.screen('radar', .375, 0, .3, .3, null, { w: wf, res: 717, casing: C.knob });
+  const display = (id, u, width, height, res) => {
+    face.box('rubber', dark, u, 0, .032, [width + .054, height + .048, .032], .009);
+    face.box('metal', C.trim, u, 0, .048, [width + .023, height + .024, .005]);
+    face.box('rubber', '#050b0f', u, 0, .052, [width + .017, height + .017, .006]);
+    face.box('metal', C.desk, u, height / 2 + .018, .062, [width + .044, .015, .055], .006);
+    const s = face.screen(id, u, 0, width, height, null, { w: .052, res, casing: null });
+    s.m.material.color.set(id === 'dash' ? '#ecffff' : '#bcffff');
+    face.wear('smear', u, 0, width, height, .056, id === 'radar');
+  };
+  display('dash', -.15, .64, .32, 575); display('radar', .375, .3, .3, 717);
   const warn = [['Door', '#ff5a3a', x => doorsOpen(x)], ['Fuel', '#ffb43c', x => x.S.fuel < 120], ['Power', '#ff5a3a', x => x.T.P.make < x.T.P.need - 1], ['Line', '#ff5a3a', x => e.haz], ['Train', '#ff5a3a', x => x.S.on && !x.S.on.hit && x.S.on.s > x.S.s && x.T.P.radar], [el ? 'Wire' : kind === 'nuclear' ? 'Water' : 'Heat', '#ffb43c', x => el ? !x.T.P.live : kind === 'nuclear' ? x.S.cool < 40 : e.temp > .85], ['Brake', '#ffb43c', x => x.S.brake > 0], ['Ice', '#8fd0ff', x => x.S.ice > .3 || (REGIONS[x.T.region()].temp < 0 && !x.v('wheat'))], ['Watch', '#ffb43c', x => e.vt > 45 && x.time % .5 < .25], ['Ready', '#4fe08a', x => x.S.running]];
   warn.forEach(([n, col, f], i) => { const u = .635 + (i % 5) * .08, v = i < 5 ? .135 : .055; face.box('flat', '#101213', u, v, wf, [.072, .068, .006]); face.led('w' + i, u, v + .012, col, x => e.test > 0 || f(x), .019, wf + .004); face.text(n, u, v - .021, .0125, { w: wf + .004, color: lab }); });
   SW(face, 'radar', 'Radar', 'Radar', .625, -.045, { w: wf, def: 1, on: (x, v) => { x.S.sw.radar = !!v; }, note: () => `${LOADS.radar} kW when moving` }); SW(face, 'range', 'Radar reach', 'Reach', .72, -.045, { w: wf, states: ['Short', 'Normal', 'Long'], def: 1, note: x => ['Saves 15 kW', '', 'Takes 25 kW more'][x.v('range')], on: (x, v) => x.sound('beep', 500 + v * 200) }); SW(face, 'dashc', 'Dial lights', 'Dials', .82, -.045, { w: wf, states: ['Off', 'Warm', 'White', 'Green', 'Red'], def: 1, on: (x, v) => { dashL.c.set([C.glow, C.glow, '#e8f0ff', '#58ff8a', '#ff4a30'][v]); } });
   face.ctl('key', 'key', 'Starter key', .935, -.045, L('Start', { w: wf, size: .058, can: x => !x.S.running && kind === 'diesel' && !x.S.gen ? 'Start the generator first' : null, on: x => x.T.startEngine(), text: x => x.S.running ? 'Shut the engine down' : 'Start the engine' }));
   face.text(C.no, .79, -.158, .013, { w: wf, color: ink, bg: C.plate || '#23282b' });
-  // plates and papers people leave on a desk
-  
+  repeater(K, C);
 
   // ---- overhead panel
   profile(K, M, C.body, [[-7.72, 3.27], [-7.14, 3.625], [-7.14, 3.7], [-8.32, 3.7], [-8.32, 3.31]], -1.12, 1.12); const top = panel(K, [0, 3.4475, -7.43], [0, -.8525, .5225], [0, .5225, .8525]); top.plate('metal', C.face, 0, 0, 2.16, .62, .014); const ow = .015, O = (id, name, l, u, v, q) => SW(top, id, name, l, u, v, { w: ow, size: q.states ? .068 : C.sw === 'square' ? .062 : .06, labelSize: .0215, ...q }); for (const v of [.1, -.1]) top.box('flat', C.trim, 0, v, ow, [2.1, .004, .002]);
+  top.overhead = true;
   const pans = K.type === 'wap7' ? 1 : el ? 2 : 0, ox = i => -.9 + i * .15;
   O('master', 'Master switch', 'Master', ox(0), .2, { def: 1, on: (x, v) => { const s = x.S.sw; if (!v) { x.store.keep = [s.radar, s.lights, s.climate].map(Number).join(''); s.radar = s.lights = s.climate = false; x.sound('blackout'); } else { const k = x.store.keep || '110'; s.radar = k[0] === '1'; s.lights = k[1] === '1'; s.climate = k[2] === '1'; x.sound('power'); } } , note: () => 'Radar, lamps and heating together' });
   O('gen', 'Generator', 'Generator', ox(1), .2, { can: x => x.T.has('generator') ? null : 'No generator cart on this train', on: x => x.T.toggleGen() }); O('clim', 'Heating and cooling, whole train', 'Climate', ox(2), .2, { on: (x, v) => { x.S.sw.climate = !!v; x.sound('fan'); }, note: () => `${LOADS.climate} kW` });
@@ -69,6 +95,17 @@ export function buildCab(K, C, e) {
   const chime = x => { x.sound('bell'); setTimeout(() => x.sound('beep', 660), 320); }; const OB = (id, name, l, u, v, on, q) => PB(top, id, name, l, u, v, on, { w: ow, size: .06, labelSize: .0215, ...q }); OB('chime', 'Chime in the coaches', 'Chime', ox(7), 0, chime); OB('pa', 'Speak to the coaches', 'Speak', ox(8), 0, x => { chime(x); say(x, PA, 'You', 'pan_'); }); OB('call', 'Call the crew', 'Crew', ox(9), 0, x => { const q = x.S.crew.filter(k => !k.gone); x.sound('radio'); if (!q.length) x.toast('Nobody answers. You are the crew'); else { const k = q[(e.crew = (e.crew || 0) + 1) % q.length]; x.say(k.bite ? 'All good here. Do not come and look.' : { cook: 'Soup is on. Do not ask what kind.', gunner: 'Eyes open, driver.', mechanic: 'She rattles, but she runs.', medic: 'Nobody new is dying.' }[k.role] || 'All quiet back here.', k.name); } }); OB('status', 'Read out the state of the train', 'Status', ox(10), 0, x => { const h = x.S.carts.filter(q => q.hp < 60).length; x.toast(`Engine ${x.S.ehp | 0}%, air ${(e.air * 10).toFixed(1)} bar, ${h ? `${h} coach${h > 1 ? 'es' : ''} damaged` : 'coaches sound'}`); x.sound('beep'); }); OB('nextb', 'Next station', 'Next stop', ox(11), 0, x => { x.toast(report(x)); x.sound('beep'); }); OB('reset', 'Reset the warnings', 'Reset', ox(12), 0, x => { e.mute = 30; x.toast('Warnings quiet for a while'); x.sound('beep', 440); });
   const lampy = [['Radar', x => x.T.P.radar], ['Gen', x => x.S.gen], ['Engine', x => x.S.running], ['Wire', x => x.T.P.live], ['Air', x => e.air > .7], ['Lamps', x => x.T.P.lights && x.S.sw.lights], ['Heat', x => x.v('heat') || x.S.sw.climate]];
   lampy.forEach(([n, f], i) => { const u = -.92 + i * .13; top.led('o' + i, u, -.165, '#4fe08a', x => e.test > 0 || f(x), .022, ow); top.text(n, u, -.21, .021, { w: ow, color: lab }); }); 
+
+  for (const s of [-1, 1]) {
+    for (const P of [face, dn]) P.box('metal', C.trim, s * 1.015, 0, .016, [.015, .37, .026], .004);
+    top.box('metal', C.trim, s * 1.024, 0, .019, [.028, .605, .031], .007);
+    top.box('rubber', dark, s * 1.024, 0, .037, [.012, .533, .009]);
+    for (const u of [.525, .558]) dn.box('metal', u < .54 ? C.trim : dark, s * u, 0, .021, [.022, .346, .034], .008);
+    glass.strip(top, s * .518, -.301, .022, .93);
+    glass.strip(face, s * .776, .179, .033, .39, .021);
+  }
+  for (const u of [-.374, .375]) glass.strip(dn, u, -.157, .022, .195, .019);
+  glass.finish();
 
   // ---- side consoles, under the windows
   for (const d of [-1, 1]) { profile(K, M, C.body, [[-7.12, 1.2], [-5.3, 1.2], [-5.3, 1.98], [-7.12, 1.98]], d < 0 ? -1.42 : 1.02, d < 0 ? -1.02 : 1.42); K.box('metal', C.trim, [d * 1.012, 1.97, -6.21], [.02, .025, 1.82], .005); K.solid(d < 0 ? -1.42 : 1.0, d < 0 ? -1.0 : 1.42, -7.12, -5.28, .85); for (const z of [-6.8, -6.2, -5.62]) K.box('metal', C.desk, [d * 1.012, 1.62, z], [.012, .56, .52], .004); K.box('metal', '#6b6f6d', [d * 1.012, 1.25, -6.21], [.03, .1, 1.82], 0); }
